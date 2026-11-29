@@ -1,5 +1,8 @@
 # Retaining register-write data — 29 November 2026
 
+Follow-up: [SCSI turnaround audit](SCSI_TURNAROUND_AUDIT.md) checks driver
+ownership and fitted high-Z timing, with explicit WD release assumptions.
+
 ## Change and rationale
 
 This implements the follow-up to [WRITE_HOLD_AUDIT.md](WRITE_HOLD_AUDIT.md),

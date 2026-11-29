@@ -28,6 +28,9 @@ module dma_wrapper;
     tri1 as_n, ds_n, rw, bgack_n;
     tri1 [1:0] dsack_n;
     wire br_n, dmaen_n, siz1, dack_n, ior_n, iow_n, css_n, int_n;
+    // Passive observation of the actual FPGA pin-driver enable. Resolved data
+    // alone cannot reveal two drivers holding the same value. No RTL forcing.
+    wire fpga_pd_oe = dut.PD_OE;
     wire reset_input = reset_n;
     wire sterm_input = sterm_n;
     wire grant_input = grant_n;

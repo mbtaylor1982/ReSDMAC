@@ -65,3 +65,7 @@ def test_scsi_register_margin():
 
 def test_write_hold_audit():
     run_dma("write_hold", "cpu", "cocotb_write_hold_audit")
+
+
+def test_scsi_turnaround():
+    run_dma("turnaround", "cpu", "cocotb_scsi_turnaround")

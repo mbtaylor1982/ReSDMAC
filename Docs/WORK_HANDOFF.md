@@ -6,7 +6,8 @@ Target hardware is A3000/A3000T, including accelerator families also used in
 A4000 systems. The motherboard SCSI path of the A4000 is outside scope.
 Checkpoint `eca5672` was committed and pushed at the user's request. The resumed
 timing fixes and audit were committed as `a32bf9f`. The retained-write follow-up
-is local and uncommitted; the design is not timing-qualified.
+was committed as `0cb33b8`; the design is not timing-qualified. The subsequent
+turnaround audit is local and uncommitted.
 
 See [TIMING_RESUME_RESULTS.md](TIMING_RESUME_RESULTS.md) for reproduction,
 measurements and regression results, and
@@ -45,11 +46,18 @@ and evidence locations are in the fix report.
 All 47 unique pytest tests passed across disjoint runs, with zero failures or
 skips. The final stronger write-hold/turnaround test also passed its rerun.
 
-1. Audit read gating and physical output-enable/turnaround paths, including
-   reset interactions. The new interleaved tests cover ordinary read/write
-   transitions, not complete electrical turnaround qualification.
-2. Add reviewed CPU interface constraints and reset/asynchronous path checks.
-3. Validate on stock A3000/T and accelerator systems using the compatibility plan.
+The [turnaround audit](SCSI_TURNAROUND_AUDIT.md) passed 37 cocotb cases and
+12 tool tests. Address-safe register traffic passes the conditional fitted
+screen even with an assumed 80 ns WD release. Unrestricted fast completion
+violates WD address hold and has a small negative stress margin; it is not a
+demonstrated supported-hardware failure. WD data-invalid timing is not an
+explicit high-Z guarantee. No production RTL changed in this audit.
+
+1. Establish the CPU read-response/address-hold contract and actual WD A0 routing
+   before relaxing assumptions or making another compatibility fix.
+2. Verify WD high-Z timing; extend ownership checks to DMA handover and reset.
+3. Add reviewed CPU interface constraints and reset/asynchronous path checks.
+4. Validate on stock A3000/T and accelerator systems using the compatibility plan.
 
 There are still 66 unconstrained inputs and 62 outputs. Positive internal timing
 is not closure. The 100 MHz redesign remains deferred. Generated evidence under
