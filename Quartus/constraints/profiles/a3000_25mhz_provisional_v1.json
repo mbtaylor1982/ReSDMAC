@@ -1,0 +1,843 @@
+{
+  "schema_version": 1,
+  "profile_id": "a3000_25mhz_provisional_v1",
+  "created": "2026-11-22",
+  "status": "provisional_not_hardware_validated",
+  "automatic_sdc_loading": false,
+  "scope": {
+    "bus_clock_mhz": 25,
+    "clock_period_ns": 40,
+    "clock_high_ns": 20,
+    "clock_low_ns": 20,
+    "cpu": "MC68030 25 MHz electrical column",
+    "wd": "WD33C93A, indirect register interface",
+    "ram_example": "TC514402-80 static-column DRAM; 80 ns FPM is NOT interchangeable without its own table",
+    "ramsey_revisions": [
+      "04",
+      "07"
+    ],
+    "fpga_devices": [
+      "10M02SCU169C8G",
+      "10M04SCU169C8G",
+      "10M16SCU169C8G"
+    ],
+    "board": "Repository SN74CBTD16210 adapter and stock A3000 topology; exact fitted revision unverified",
+    "external_part_temperature_c": [
+      0,
+      70
+    ],
+    "external_supply_v": [
+      4.5,
+      5.5
+    ],
+    "exclusions": [
+      "16 MHz",
+      "100 MHz redesign",
+      "accelerator-specific bus timing",
+      "Zorro/Chip RAM numerical closure",
+      "unidentified WD variants",
+      "burst-DMA assumptions"
+    ]
+  },
+  "sources": {
+    "cpu": "https://www.nxp.com/docs/en/data-sheet/MC68030EC.pdf",
+    "wd": "https://ftpmirror.your.org/pub/misc/bitsavers/components/westernDigital/WD33C93A_SCSI_Bus_Controller_1991.pdf",
+    "ram": "https://www.electrokit.com/upload/product/41013/41013471/TC514402AZ-80.pdf",
+    "buffer": "https://www.ti.com/lit/ds/symlink/sn74f245.pdf",
+    "adapter": "https://www.ti.com/lit/ds/symlink/sn74cbtd16210.pdf",
+    "ramsey": "https://megaburken.net/~patrik/A3000/390541-0x_Ramsey_specification.pdf",
+    "schematic": "Docs/Commodore/A3000.pdf",
+    "research": "Docs/TIMING_CLOSURE_PLAN.md"
+  },
+  "parameters": {
+    "adapter_incremental_delay": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 0,
+        "max": 2
+      },
+      "stress": {
+        "min": 0,
+        "max": 4
+      },
+      "reference_event": "FPGA package pin <-> SDMAC socket pin, one direction",
+      "rationale": "Allow switch/connector/adapter incremental delay. Excludes FPGA clock-to-output and motherboard routing; not the ideal-source 0.25 ns bus-switch figure."
+    },
+    "scsi_motherboard_delay": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 0,
+        "max": 3
+      },
+      "stress": {
+        "min": 0,
+        "max": 6
+      },
+      "reference_event": "SDMAC socket pin <-> WD host-interface pin, one direction",
+      "rationale": "Short motherboard route plus threshold/slew allowance; no active buffer included."
+    },
+    "cpu_motherboard_delay": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 0,
+        "max": 5
+      },
+      "stress": {
+        "min": 0,
+        "max": 8
+      },
+      "reference_event": "SDMAC socket pin <-> CPU or bus-controller pin, one direction",
+      "rationale": "Longer shared motherboard route and socket allowance; excludes active decode/buffer delay."
+    },
+    "dram_interconnect_delay": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 0,
+        "max": 5
+      },
+      "stress": {
+        "min": 0,
+        "max": 8
+      },
+      "reference_event": "Ramsey/DRAM/F245 local route aggregate on one selected path",
+      "rationale": "Aggregate passive routing allowance for the component memory model, not per net; add adapter separately."
+    },
+    "external_clock_offset": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": -2,
+        "max": 2
+      },
+      "stress": {
+        "min": -4,
+        "max": 4
+      },
+      "reference_event": "External CPU/controller clock arrival minus FPGA SCLK arrival for the same edge",
+      "rationale": "Signed static skew; apply once to the chosen external reference. Not a delay to add to every data net."
+    },
+    "extra_edge_uncertainty": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 0,
+        "max": 1
+      },
+      "stress": {
+        "min": 0,
+        "max": 2
+      },
+      "reference_event": "Relative launch/capture or paired output edges",
+      "rationale": "Use max as an additional uncertainty budget once per comparison, beyond Quartus-derived PLL uncertainty; avoid duplicating measured jitter later."
+    },
+    "remaining_margin": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 2,
+        "max": 2
+      },
+      "stress": {
+        "min": 3,
+        "max": 3
+      },
+      "reference_event": "Residual margin required after path and uncertainty budgets",
+      "rationale": "Engineering reserve; not component propagation. Apply independently to setup and hold inequalities."
+    },
+    "cpu_input_slew": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 0.5,
+        "max": 5
+      },
+      "stress": {
+        "min": 0.5,
+        "max": 10
+      },
+      "reference_event": "Transition at FPGA pin, push-pull CPU/controller signals",
+      "rationale": "Provisional input transition for FPGA timing models, not a separate arrival delay."
+    },
+    "scsi_input_slew": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 0.5,
+        "max": 5
+      },
+      "stress": {
+        "min": 0.5,
+        "max": 10
+      },
+      "reference_event": "Transition at FPGA pin, push-pull WD data",
+      "rationale": "Receiver-model slew estimate; open-drain release uses its own model."
+    },
+    "cpu_output_load": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "pF",
+      "base": {
+        "min": 10,
+        "max": 50
+      },
+      "stress": {
+        "min": 10,
+        "max": 100
+      },
+      "reference_event": "External capacitive load seen by FPGA output through adapter",
+      "rationale": "Use max for initial slow-path fit; sweep min for fast/hold paths. No measured board capacitance available."
+    },
+    "scsi_output_load": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "pF",
+      "base": {
+        "min": 10,
+        "max": 30
+      },
+      "stress": {
+        "min": 10,
+        "max": 60
+      },
+      "reference_event": "External capacitive load seen by FPGA on WD host-interface nets",
+      "rationale": "One peripheral and short route assumed; excludes adding another copy of FPGA package capacitance."
+    },
+    "f245_data_delay": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 0,
+        "max": 8
+      },
+      "stress": {
+        "min": 0,
+        "max": 12
+      },
+      "reference_event": "F245 input threshold to output threshold",
+      "rationale": "Padded envelope informed by TI F245 data-sheet maximum around 7 ns; actual vendor/load unknown. Zero minimum avoids optimistic hold credit."
+    },
+    "f245_enable_delay": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 0,
+        "max": 15
+      },
+      "stress": {
+        "min": 0,
+        "max": 20
+      },
+      "reference_event": "F245 OE assertion to valid driven output",
+      "rationale": "Rounded allowance for unknown fitted vendor, load and control path; not a quoted part limit."
+    },
+    "f245_disable_delay": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 0,
+        "max": 15
+      },
+      "stress": {
+        "min": 0,
+        "max": 20
+      },
+      "reference_event": "F245 OE release to high impedance",
+      "rationale": "Analyze earliest release at zero as well as latest release for contention."
+    },
+    "ramsey_clock_to_control": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 0,
+        "max": 20
+      },
+      "stress": {
+        "min": 0,
+        "max": 30
+      },
+      "reference_event": "Relevant CPUCLK/CLK90 edge in Ramsey diagram to Ramsey RAS/CAS/MA/OE/BUFEN output",
+      "rationale": "Comparable 25 MHz bus-device output window, deliberately broad. Exact launch edge must come from the cycle diagram; not an unconditional input delay from SCLK."
+    },
+    "ramsey_input_setup": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 5,
+        "max": 5
+      },
+      "stress": {
+        "min": 10,
+        "max": 10
+      },
+      "reference_event": "Before Ramsey receiving edge for SDMAC-controlled input",
+      "rationale": "Provisional receiver requirement, stricter than the CPU 2 ns setup surrogate; verify signal-specific sampling edge."
+    },
+    "ramsey_input_hold": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 8,
+        "max": 8
+      },
+      "stress": {
+        "min": 12,
+        "max": 12
+      },
+      "reference_event": "After Ramsey receiving edge for SDMAC-controlled input",
+      "rationale": "CPU-era 8 ns hold surrogate. This is not a Ramsey electrical specification."
+    },
+    "gary_decode_delay": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 0,
+        "max": 30
+      },
+      "stress": {
+        "min": 0,
+        "max": 40
+      },
+      "reference_event": "Last required address/control input valid at Gary -> slave select valid",
+      "rationale": "One decode stage plus routing internal to device; motherboard/adapter route added separately."
+    },
+    "bus_ack_release": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 0,
+        "max": 40
+      },
+      "stress": {
+        "min": 0,
+        "max": 60
+      },
+      "reference_event": "AS negation at memory target -> DSACK inactive at target pin",
+      "rationale": "Base uses 68030 asynchronous acknowledgement release allowance as a target contract. Includes target release RC; do not add open-drain RC again."
+    },
+    "memory_read_setup": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 2,
+        "max": 2
+      },
+      "stress": {
+        "min": 0,
+        "max": 0
+      },
+      "reference_event": "Data valid before receiving CPU falling edge at CPU pins in terminating cycle",
+      "rationale": "Interface-contract alternative to component model, inferred from CPU needs; stress reduces availability. Not a guarantee for every memory target."
+    },
+    "memory_sync_read_hold": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 8,
+        "max": 8
+      },
+      "stress": {
+        "min": 0,
+        "max": 0
+      },
+      "reference_event": "Data remains valid after receiving CPU falling edge at CPU pins",
+      "rationale": "Synchronous CPU-contract surrogate; stress tests earliest change. Add CPU-to-SDMAC path/skew only after selecting this endpoint model."
+    },
+    "memory_async_read_hold": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 0,
+        "max": 0
+      },
+      "stress": {
+        "min": 0,
+        "max": 0
+      },
+      "reference_event": "After AS/DS negation at asynchronous target",
+      "rationale": "Do not assume positive asynchronous data hold. Use protocol capture edge and target release event."
+    },
+    "memory_async_ack_to_data": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 0,
+        "max": 28
+      },
+      "stress": {
+        "min": 0,
+        "max": 40
+      },
+      "reference_event": "DSACK assertion at target -> read data valid at target",
+      "rationale": "CPU asynchronous allowance used as provisional endpoint contract; conditional on applicable cycle rules. Stress may exceed legal CPU envelope."
+    },
+    "open_drain_release": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 0,
+        "max": 30
+      },
+      "stress": {
+        "min": 0,
+        "max": 120
+      },
+      "reference_event": "Driver goes high impedance -> external net reaches TTL VIH",
+      "rationale": "Base RC estimate: 1 kohm, 50 pF, 5 V pull-up, 2 V threshold gives about 26 ns, rounded to 30. Stress: 2.2 kohm, 100 pF gives about 112 ns, rounded to 120. Excludes transport and active transistor delay."
+    },
+    "interrupt_transistor_delay": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 0,
+        "max": 20
+      },
+      "stress": {
+        "min": 0,
+        "max": 40
+      },
+      "reference_event": "FPGA control pin -> external interrupt transistor collector transition",
+      "rationale": "Provisional active-device allowance; combine with passive route and release RC only where present."
+    },
+    "bus_turnaround_deadtime": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 10,
+        "max": 10
+      },
+      "stress": {
+        "min": 20,
+        "max": 20
+      },
+      "reference_event": "Latest previous driver high-Z to earliest new driver enable",
+      "rationale": "Desired no-overlap reserve after actual enable/disable and propagation bounds, not a device-specified delay."
+    },
+    "cpu_write_data_earliest_change": {
+      "evidence": "estimate",
+      "confidence": "low",
+      "unit": "ns",
+      "base": {
+        "min": 0,
+        "max": 0
+      },
+      "stress": {
+        "min": 0,
+        "max": 0
+      },
+      "reference_event": "CPU launching rising edge -> earliest possible write-data change",
+      "rationale": "Conservative hold-analysis placeholder where a matching documented minimum has not been established. Never label this a CPU datasheet minimum."
+    },
+    "cpu_address_clock_to_out_min": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 0,
+      "reference_event": "CPU rising edge -> address/function/size valid, parameter 6",
+      "source": "cpu"
+    },
+    "cpu_address_clock_to_out_max": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "maximum",
+      "value": 20,
+      "reference_event": "CPU rising edge -> address/function/size valid, parameter 6",
+      "source": "cpu"
+    },
+    "cpu_write_data_clock_to_out_max": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "maximum",
+      "value": 20,
+      "reference_event": "CPU rising edge -> write data valid, parameter 23",
+      "source": "cpu"
+    },
+    "cpu_strobe_assert_min": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 3,
+      "reference_event": "CPU falling edge -> AS/DS assertion, parameter 9",
+      "source": "cpu"
+    },
+    "cpu_strobe_assert_max": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "maximum",
+      "value": 18,
+      "reference_event": "CPU falling edge -> AS/DS assertion, parameter 9",
+      "source": "cpu"
+    },
+    "cpu_strobe_release_max": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "maximum",
+      "value": 18,
+      "reference_event": "CPU falling edge -> AS/DS negation, parameter 12",
+      "source": "cpu"
+    },
+    "cpu_read_setup": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 2,
+      "reference_event": "Read data before CPU falling edge, parameter 27",
+      "source": "cpu"
+    },
+    "cpu_sync_read_hold": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 8,
+      "reference_event": "Read data after CPU falling edge, parameter 30",
+      "source": "cpu"
+    },
+    "cpu_async_control_setup": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 2,
+      "reference_event": "Control before CPU falling edge, parameter 47A",
+      "source": "cpu"
+    },
+    "cpu_async_control_hold": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 8,
+      "reference_event": "Control after CPU falling edge, parameter 47B",
+      "source": "cpu"
+    },
+    "cpu_sync_control_setup": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 2,
+      "reference_event": "Synchronous control before CPU rising edge, parameter 60",
+      "source": "cpu"
+    },
+    "cpu_sync_control_hold": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 8,
+      "reference_event": "Synchronous control after CPU rising edge, parameter 61",
+      "source": "cpu"
+    },
+    "wd_dma_read_access": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "maximum",
+      "value": 70,
+      "reference_event": "RE low at WD -> data valid at WD",
+      "source": "wd"
+    },
+    "wd_register_read_access": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "maximum",
+      "value": 180,
+      "reference_event": "RE low at WD -> indirect register data valid at WD",
+      "source": "wd"
+    },
+    "wd_dma_read_hold": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 5,
+      "reference_event": "RE high at WD -> earliest data invalid",
+      "source": "wd"
+    },
+    "wd_register_read_hold": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 10,
+      "reference_event": "RE high at WD -> earliest register data invalid",
+      "source": "wd"
+    },
+    "wd_read_release": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "maximum",
+      "value": 40,
+      "reference_event": "RE high at WD -> data invalid/released per specified cycle",
+      "source": "wd"
+    },
+    "wd_dma_write_setup": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 25,
+      "reference_event": "Data valid before WE high at WD",
+      "source": "wd"
+    },
+    "wd_register_write_setup": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 70,
+      "reference_event": "Data valid before WE high at WD",
+      "source": "wd"
+    },
+    "wd_write_hold": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 0,
+      "reference_event": "Data hold after WE high at WD",
+      "source": "wd"
+    },
+    "wd_dma_read_pulse": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 80,
+      "reference_event": "RE low interval at WD",
+      "source": "wd"
+    },
+    "wd_dma_write_pulse": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 50,
+      "reference_event": "WE low interval at WD",
+      "source": "wd"
+    },
+    "wd_register_read_pulse": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 180,
+      "reference_event": "Register RE low interval at WD",
+      "source": "wd"
+    },
+    "wd_register_write_pulse": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 120,
+      "reference_event": "Register WE low interval at WD",
+      "source": "wd"
+    },
+    "wd_strobe_recovery": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 100,
+      "reference_event": "Corresponding strobe high -> next active strobe at WD",
+      "source": "wd"
+    },
+    "wd_select_setup": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 0,
+      "reference_event": "CS/DACK assertion -> relevant strobe assertion at WD",
+      "source": "wd"
+    },
+    "wd_select_hold": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 0,
+      "reference_event": "Relevant strobe release -> CS/DACK release at WD",
+      "source": "wd"
+    },
+    "dram_ras_access": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "maximum",
+      "value": 80,
+      "reference_event": "RAS assertion -> data valid",
+      "source": "ram"
+    },
+    "dram_cs_access": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "maximum",
+      "value": 20,
+      "reference_event": "CS assertion -> data valid",
+      "source": "ram"
+    },
+    "dram_column_access": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "maximum",
+      "value": 40,
+      "reference_event": "Column address valid -> data valid",
+      "source": "ram"
+    },
+    "dram_oe_access": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "maximum",
+      "value": 20,
+      "reference_event": "OE assertion -> data valid",
+      "source": "ram"
+    },
+    "dram_last_write_access": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "maximum",
+      "value": 75,
+      "reference_event": "Last write -> data valid under applicable static-column read conditions",
+      "source": "ram"
+    },
+    "dram_write_setup": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 0,
+      "reference_event": "Data setup at specified DRAM write event",
+      "source": "ram"
+    },
+    "dram_write_hold": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 15,
+      "reference_event": "Data hold at specified DRAM write event",
+      "source": "ram"
+    },
+    "dram_output_disable_min": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 0,
+      "reference_event": "Applicable output-disable event -> high impedance",
+      "source": "ram"
+    },
+    "dram_output_disable_max": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "maximum",
+      "value": 20,
+      "reference_event": "Applicable output-disable event -> high impedance",
+      "source": "ram"
+    },
+    "dram_column_hold": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 5,
+      "reference_event": "Column address change -> earliest old-data invalid",
+      "source": "ram"
+    },
+    "wd_drq_release_min": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 40,
+      "reference_event": "Active DACK/strobe at WD -> DRQ high",
+      "source": "wd"
+    },
+    "wd_drq_release_max": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "maximum",
+      "value": 90,
+      "reference_event": "Active DACK/strobe at WD -> DRQ high",
+      "source": "wd"
+    },
+    "wd_drq_inactive_min": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 100,
+      "reference_event": "DRQ high -> next DRQ low for DMA read",
+      "source": "wd"
+    },
+    "wd_dack_recovery_min": {
+      "evidence": "documented_for_named_part",
+      "unit": "ns",
+      "kind": "minimum",
+      "value": 30,
+      "reference_event": "DACK high at WD -> next DRQ low",
+      "source": "wd"
+    }
+  },
+  "derived_paths": {
+    "scsi_one_way": [
+      "adapter_incremental_delay",
+      "scsi_motherboard_delay"
+    ],
+    "cpu_one_way": [
+      "adapter_incremental_delay",
+      "cpu_motherboard_delay"
+    ]
+  },
+  "asynchronous_interfaces": {
+    "ports": [
+      "_DREQ",
+      "INTA",
+      "INTB",
+      "_BG",
+      "_BERR",
+      "_RST"
+    ],
+    "policy": "No invented SCLK phase. Classify each actual RTL path and synchronization/handshake semantics before any exception. _BERR also has cycle-relative termination requirements. _BGACK_IO and DSACK ownership/termination need separate role views.",
+    "arbitration_max_latency_ns": null,
+    "test_grant_latency_ns": [
+      0,
+      40,
+      80,
+      160,
+      400,
+      1000
+    ],
+    "test_reset_assertion_ns": 10000,
+    "test_reset_release_phase_ns": [
+      0,
+      1,
+      9,
+      10,
+      11,
+      19,
+      20,
+      21,
+      29,
+      30,
+      31,
+      39
+    ],
+    "test_note": "Stimulus coverage, not device timing guarantees or permission to false-path reset."
+  },
+  "usage_rules": [
+    "Documented values apply only to their named part, grade, conditions and reference event. Stress profile changes estimates only.",
+    "Ranges describe possible delays; requirements such as hold/setup use their stated kind/reference. Stress is an adversarial sensitivity experiment, not another qualified machine.",
+    "Combine either the component memory model or the endpoint contract; never sum them.",
+    "Min delays are intentionally zero where unsupported: no optimistic hold or turnaround credit.",
+    "Do not source this JSON as production SDC, invent clocks for async handshakes, or waive paths because they fail this profile.",
+    "Do not add pairwise interconnect skew separately from the same min/max interconnect paths.",
+    "Track measured loads/transition times separately from delay budgets; do not double count FPGA/package delay already in Quartus.",
+    "Documented source tables are not exhaustive: full source conditions and protocol qualifications remain controlling."
+  ]
+}

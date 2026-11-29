@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="744" viewBox="0 0 1160 744" role="img" aria-labelledby="title desc">
+<title id="title">Partial-tail retirement: before and after</title><desc id="desc">Before: retiring a three-byte tail decrements a zero complete-entry count to eight, causing eight extra longword writes. After: no decrement for the partial tail, and only the padded four-byte write occurs.</desc>
+<rect width="1160" height="744" fill="#ffffff"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="30" y="37" font-size="25" fill="#172b4d" font-weight="bold" text-anchor="start">A partial tail is not a complete FIFO entry</text>
+<text x="30" y="64" font-size="16" fill="#52657a" font-weight="normal" text-anchor="start">SCSI → memory, three-byte example with STERM. Event order only; spacing is not elapsed time.</text>
+<rect x="20" y="95" width="1120" height="275" rx="6" fill="#f8fafc" stroke="#d5dfe9"/>
+<text x="38" y="125" font-size="20" fill="#b42318" font-weight="bold" text-anchor="start">BEFORE — partial-tail decrement makes zero become eight</text>
+<text x="285" y="155" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">Tail buffered</text>
+<text x="285" y="172" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">3 valid bytes</text>
+<path d="M285,180 L285,345" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="465" y="155" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">Flush / dispatch</text>
+<text x="465" y="172" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">partial entry</text>
+<path d="M465,180 L465,345" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="670" y="155" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">Tail accepted</text>
+<text x="670" y="172" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">retire entry</text>
+<path d="M670,180 L670,345" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="880" y="155" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">Later activity</text>
+<text x="880" y="172" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">compressed</text>
+<path d="M880,180 L880,345" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="1070" y="155" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">End</text>
+<text x="1070" y="172" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">of sequence</text>
+<path d="M1070,180 L1070,345" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="38" y="205" font-size="16" fill="#172b4d" font-weight="normal" text-anchor="start">Complete-entry count</text>
+<text x="38" y="248" font-size="16" fill="#172b4d" font-weight="normal" text-anchor="start">Decrement request</text>
+<text x="38" y="291" font-size="16" fill="#172b4d" font-weight="normal" text-anchor="start">Memory writes</text>
+<text x="38" y="334" font-size="16" fill="#172b4d" font-weight="normal" text-anchor="start">Bytes written so far</text>
+<rect x="270" y="183" width="380" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="460.0" y="205" font-size="15" fill="#172b4d" font-weight="normal" text-anchor="middle">0</text>
+<rect x="670" y="183" width="160" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="750.0" y="205" font-size="15" fill="#b42318" font-weight="normal" text-anchor="middle">8</text>
+<rect x="845" y="183" width="260" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="975.0" y="205" font-size="15" fill="#b42318" font-weight="normal" text-anchor="middle">7 → … → 0</text>
+<path d="M270,254 H670 V236 H700 V254 H845 V254 H855 V236 H875 V254 H910 V254 H920 V236 H940 V254 H1110" fill="none" stroke="#b42318" stroke-width="3"/>
+<text x="987" y="247" font-size="14" fill="#b42318" font-weight="normal" text-anchor="start">… × 8</text>
+<rect x="270" y="269" width="280" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="410.0" y="291" font-size="15" fill="#172b4d" font-weight="normal" text-anchor="middle">Waiting</text>
+<rect x="565" y="269" width="195" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="662.5" y="291" font-size="15" fill="#b42318" font-weight="normal" text-anchor="middle">1 × 4-byte write</text>
+<rect x="775" y="269" width="330" height="30" rx="6" fill="#fff0ee" stroke="none"/>
+<text x="940.0" y="291" font-size="15" fill="#b42318" font-weight="normal" text-anchor="middle">8 extra × 4-byte writes</text>
+<rect x="270" y="312" width="380" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="460.0" y="334" font-size="15" fill="#172b4d" font-weight="normal" text-anchor="middle">0</text>
+<rect x="670" y="312" width="160" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="750.0" y="334" font-size="15" fill="#b42318" font-weight="normal" text-anchor="middle">4</text>
+<rect x="845" y="312" width="260" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="975.0" y="334" font-size="15" fill="#b42318" font-weight="normal" text-anchor="middle">8 → … → 36</text>
+<rect x="20" y="390" width="1120" height="275" rx="6" fill="#f8fafc" stroke="#d5dfe9"/>
+<text x="38" y="420" font-size="20" fill="#087f5b" font-weight="bold" text-anchor="start">AFTER — classify the tail and retire it once</text>
+<text x="285" y="450" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">Tail buffered</text>
+<text x="285" y="467" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">3 valid bytes</text>
+<path d="M285,475 L285,640" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="465" y="450" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">Flush / dispatch</text>
+<text x="465" y="467" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">partial entry</text>
+<path d="M465,475 L465,640" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="670" y="450" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">Tail accepted</text>
+<text x="670" y="467" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">retire entry</text>
+<path d="M670,475 L670,640" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="880" y="450" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">Later activity</text>
+<text x="880" y="467" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">compressed</text>
+<path d="M880,475 L880,640" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="1070" y="450" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">End</text>
+<text x="1070" y="467" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">of sequence</text>
+<path d="M1070,475 L1070,640" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="38" y="500" font-size="16" fill="#172b4d" font-weight="normal" text-anchor="start">Complete-entry count</text>
+<text x="38" y="543" font-size="16" fill="#172b4d" font-weight="normal" text-anchor="start">Decrement request</text>
+<text x="38" y="586" font-size="16" fill="#172b4d" font-weight="normal" text-anchor="start">Memory writes</text>
+<text x="38" y="629" font-size="16" fill="#172b4d" font-weight="normal" text-anchor="start">Bytes written so far</text>
+<rect x="270" y="478" width="380" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="460.0" y="500" font-size="15" fill="#172b4d" font-weight="normal" text-anchor="middle">0</text>
+<rect x="670" y="478" width="160" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="750.0" y="500" font-size="15" fill="#087f5b" font-weight="normal" text-anchor="middle">0</text>
+<rect x="845" y="478" width="260" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="975.0" y="500" font-size="15" fill="#087f5b" font-weight="normal" text-anchor="middle">0</text>
+<path d="M270,549 H1110" fill="none" stroke="#087f5b" stroke-width="3"/>
+<text x="835" y="540" font-size="14" fill="#087f5b" font-weight="normal" text-anchor="start">No decrement for this tail</text>
+<rect x="270" y="564" width="280" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="410.0" y="586" font-size="15" fill="#172b4d" font-weight="normal" text-anchor="middle">Waiting</text>
+<rect x="565" y="564" width="195" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="662.5" y="586" font-size="15" fill="#087f5b" font-weight="normal" text-anchor="middle">1 × 4-byte write</text>
+<rect x="775" y="564" width="330" height="30" rx="6" fill="#e9f8f1" stroke="none"/>
+<text x="940.0" y="586" font-size="15" fill="#087f5b" font-weight="normal" text-anchor="middle">Bus released; no extra writes</text>
+<rect x="270" y="607" width="380" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="460.0" y="629" font-size="15" fill="#172b4d" font-weight="normal" text-anchor="middle">0</text>
+<rect x="670" y="607" width="160" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="750.0" y="629" font-size="15" fill="#087f5b" font-weight="normal" text-anchor="middle">4</text>
+<rect x="845" y="607" width="260" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="975.0" y="629" font-size="15" fill="#087f5b" font-weight="normal" text-anchor="middle">4</text>
+<text x="30" y="700" font-size="16" fill="#172b4d" font-weight="normal" text-anchor="start">The complete-entry counter can be zero while one, two or three valid bytes remain in a partial entry.</text>
+<text x="30" y="725" font-size="14" fill="#52657a" font-weight="normal" text-anchor="start">Extra decrement pulses and writes are compressed. The figure shows causality, not register-edge alignment.</text>
+</g></svg>

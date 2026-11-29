@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="325" viewBox="0 0 1160 325" role="img" aria-labelledby="title desc">
+<title id="title">The payload can be correct while nearby memory is corrupted</title><desc id="desc">Both versions write the correct three payload bytes and one padding byte. Before the fix, another 32 bytes outside the allowed destination span are overwritten. After the fix those 32 bytes are untouched.</desc>
+<rect width="1160" height="325" fill="#ffffff"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="30" y="37" font-size="25" fill="#172b4d" font-weight="bold" text-anchor="start">Why checking the payload alone missed the overrun</text>
+<text x="30" y="66" font-size="16" fill="#52657a" font-weight="normal" text-anchor="start">Three-byte payload: A4 ED 36. The allowed destination span is four bytes, including one padding byte.</text>
+<text x="30" y="140" font-size="18" fill="#b42318" font-weight="bold" text-anchor="start">BEFORE</text>
+<rect x="170" y="118" width="70" height="30" rx="6" fill="#e9f8f1" stroke="none"/>
+<text x="205.0" y="140" font-size="15" fill="#172b4d" font-weight="normal" text-anchor="middle">A4</text>
+<rect x="250" y="118" width="70" height="30" rx="6" fill="#e9f8f1" stroke="none"/>
+<text x="285.0" y="140" font-size="15" fill="#172b4d" font-weight="normal" text-anchor="middle">ED</text>
+<rect x="330" y="118" width="70" height="30" rx="6" fill="#e9f8f1" stroke="none"/>
+<text x="365.0" y="140" font-size="15" fill="#172b4d" font-weight="normal" text-anchor="middle">36</text>
+<rect x="410" y="118" width="70" height="30" rx="6" fill="#e8efff" stroke="none"/>
+<text x="445.0" y="140" font-size="15" fill="#172b4d" font-weight="normal" text-anchor="middle">pad</text>
+<rect x="510" y="118" width="600" height="30" rx="6" fill="#fff0ee" stroke="none"/>
+<text x="810.0" y="140" font-size="15" fill="#b42318" font-weight="normal" text-anchor="middle">Next 32 bytes overwritten — outside the buffer</text>
+<text x="170" y="173" font-size="14" fill="#52657a" font-weight="normal" text-anchor="start">$00101000–$00101003: allowed</text>
+<text x="510" y="173" font-size="14" fill="#52657a" font-weight="normal" text-anchor="start">$00101004–$00101023: must remain untouched</text>
+<text x="30" y="235" font-size="18" fill="#087f5b" font-weight="bold" text-anchor="start">AFTER</text>
+<rect x="170" y="213" width="70" height="30" rx="6" fill="#e9f8f1" stroke="none"/>
+<text x="205.0" y="235" font-size="15" fill="#172b4d" font-weight="normal" text-anchor="middle">A4</text>
+<rect x="250" y="213" width="70" height="30" rx="6" fill="#e9f8f1" stroke="none"/>
+<text x="285.0" y="235" font-size="15" fill="#172b4d" font-weight="normal" text-anchor="middle">ED</text>
+<rect x="330" y="213" width="70" height="30" rx="6" fill="#e9f8f1" stroke="none"/>
+<text x="365.0" y="235" font-size="15" fill="#172b4d" font-weight="normal" text-anchor="middle">36</text>
+<rect x="410" y="213" width="70" height="30" rx="6" fill="#e8efff" stroke="none"/>
+<text x="445.0" y="235" font-size="15" fill="#172b4d" font-weight="normal" text-anchor="middle">pad</text>
+<rect x="510" y="213" width="600" height="30" rx="6" fill="#e9f8f1" stroke="none"/>
+<text x="810.0" y="235" font-size="15" fill="#087f5b" font-weight="normal" text-anchor="middle">Next 32 bytes untouched</text>
+<text x="170" y="268" font-size="14" fill="#52657a" font-weight="normal" text-anchor="start">$00101000–$00101003: allowed</text>
+<text x="510" y="268" font-size="14" fill="#52657a" font-weight="normal" text-anchor="start">$00101004–$00101023: must remain untouched</text>
+<text x="30" y="305" font-size="15" fill="#172b4d" font-weight="normal" text-anchor="start">The padding byte has no required value. Every write beyond it is a failure, even when A4 ED 36 is correct.</text>
+</g></svg>

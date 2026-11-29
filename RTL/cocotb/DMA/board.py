@@ -313,11 +313,17 @@ class Board:
                 value(d.data_bus)
             ior, iow = value(d.ior_n), value(d.iow_n)
             if previous_ior and not ior:
-                assert not value(d.dack_n), "Peripheral read without DACK"
-                self.peripheral_reads += 1
+                if not value(d.css_n):
+                    assert value(d.dack_n), "Register read also asserted DMA DACK"
+                else:
+                    assert not value(d.dack_n), "Peripheral read without DACK"
+                    self.peripheral_reads += 1
             if previous_iow and not iow:
-                assert not value(d.dack_n), "Peripheral write without DACK"
-                self.peripheral_writes += 1
+                if not value(d.css_n):
+                    assert value(d.dack_n), "Register write also asserted DMA DACK"
+                else:
+                    assert not value(d.dack_n), "Peripheral write without DACK"
+                    self.peripheral_writes += 1
             previous_ior, previous_iow = ior, iow
             was_owned = owned
 
@@ -369,6 +375,7 @@ class Board:
 
     def close(self, name):
         Path(f"{name}.json").write_text(json.dumps(dict(cycles=self.cycles, acr=self.acr,
+                                                       scsi_order=getattr(self, "scsi_order", []),
                                                        acr_cycles=self.acr_cycles,
                                                        software_cycles=self.software_cycles,
                                                        peripheral_reads=self.peripheral_reads,

@@ -63,7 +63,8 @@ localparam [4:0]
     S2F_1   = 24,
     S2F_2   = 4,
     S2F_3   = 20,
-    S2F_4   = 12;
+    S2F_4   = 12,
+    S2F_5   = 5;  // Recovery after the extended read strobe.
 
 reg [4:0] state_reg;
 
@@ -122,7 +123,10 @@ begin
             S2F_1: state_reg <= S2F_2;
             S2F_2: state_reg <= S2F_3;
             S2F_3: state_reg <= S2F_4;
-            S2F_4: state_reg <= IDLE_DMA_RD;
+            // Preserve at least three idle clocks between read strobes,
+            // including when WD reasserts DREQ at its earliest legal time.
+            S2F_4: state_reg <= S2F_5;
+            S2F_5: state_reg <= IDLE_DMA_RD;
 
         endcase
 	end
@@ -185,6 +189,13 @@ begin
             WE          <= 1'b1;
         end
         C2S_3: begin
+            // Four clocks give WE margin above the WD's 120 ns minimum.
+            SCSI_CS     <= 1'b1;
+            CPU2S       <= 1'b1;
+            WE          <= 1'b1;
+        end
+        C2S_4: begin
+            // Keep data selected while WE rises, then acknowledge the CPU.
             SCSI_CS     <= 1'b1;
             CPU2S       <= 1'b1;
             SET_DSACK   <= 1'b1;
@@ -228,10 +239,14 @@ begin
             RE          <= 1'b1;
             S2CPU       <= 1'b1;
             SCSI_CS     <= 1'b1;
-            SET_DSACK   <= 1'b1;
         end
         S2C_5: begin
+            // WD33C93A register reads may take 180 ns. Acknowledge one
+            // clock later and hold RE/CS through the following data capture.
+            RE          <= 1'b1;
             S2CPU       <= 1'b1;
+            SCSI_CS     <= 1'b1;
+            SET_DSACK   <= 1'b1;
         end
         S2C_6: begin
             S2CPU       <= 1'b1;
@@ -244,6 +259,10 @@ begin
             DACK        <= 1'b1;
         end
         S2F_2: begin
+            // Three clocks give RE margin above the WD's 80 ns minimum.
+            // Keep DACK active; final FIFO capture precedes pointer advance.
+            RE          <= 1'b1;
+            DACK        <= 1'b1;
             S2F         <= 1'b1;
         end
         S2F_3: begin

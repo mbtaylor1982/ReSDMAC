@@ -1,6 +1,6 @@
-//ReSDMAC © 2024 by Michael Taylor is licensed under Creative Commons Attribution-ShareAlike 4.0 International. To view a copy of this license, visit https://creativecommons.org/licenses/by-sa/4.0/
+//ReSDMAC Ã‚Â© 2024 by Michael Taylor is licensed under Creative Commons Attribution-ShareAlike 4.0 International. To view a copy of this license, visit https://creativecommons.org/licenses/by-sa/4.0/
 
-`ifdef __ICARUS__ 
+`ifdef __ICARUS__
     `include "SCSI_SM_INTERNALS.v"
 `endif
 
@@ -35,6 +35,10 @@ module SCSI_SM
     output reg S2F_o,       //Indicate SCSI to FIFO Transfer
     output reg SCSI_CS_o,   //Chip Select for SCSI IC
     output reg WE_o,        //Write indicator to SCSI IC
+    output reg RE_pin,     //Socket strobe, staged after DACK/CS assertion.
+    output reg WE_pin,
+    output wire DACK_pin,
+    output wire SCSI_CS_pin,
     output wire LBYTE_,     //Load byte signal for FIFO
     output wire LS2CPU      //Latch SCSI to CPU DATA, Also indicates CPU Cycle Termination
 );
@@ -66,6 +70,8 @@ reg nLS2CPU;    //Inverted signal to idicate when to latch the SCSI data for CPU
 
 reg RDFIFO_d;   // clocked request FIFO Decrement from CPU FSM
 reg RIFIFO_d;   // clocked request FIFO Increment from CPU FSM
+reg DACK_hold;
+reg SCSI_CS_hold;
 
 /*
 --To swap between the FSM implmanetions instsiate the different modules--
@@ -139,6 +145,8 @@ always @(posedge CLK90 or negedge CRESET_) begin
         S2F_o       <= 1'b0;
         SCSI_CS_o   <= 1'b0;
         WE_o        <= 1'b0;
+        DACK_hold   <= 1'b0;
+        SCSI_CS_hold <= 1'b0;
     end
     else
     begin
@@ -155,8 +163,28 @@ always @(posedge CLK90 or negedge CRESET_) begin
         S2F_o       <= S2F;
         SCSI_CS_o   <= SCSI_CS;
         WE_o        <= WE;
+        DACK_hold   <= DACK_o;
+        SCSI_CS_hold <= SCSI_CS_o;
     end
 end
+
+// At 25 MHz, CLK90 rises 10 ns before SCLK falls. Preserve the sequencer's
+// pulse widths while moving socket strobes after select assertion. Keeping
+// selects for one additional CLK90 period gives 30 ns nominal release margin.
+// FIFO capture still uses the original RE_o/DACK_o timing below.
+always @(negedge CLK or negedge CRESET_) begin
+    if (~CRESET_) begin
+        RE_pin <= 1'b0;
+        WE_pin <= 1'b0;
+    end
+    else begin
+        RE_pin <= RE_o;
+        WE_pin <= WE_o;
+    end
+end
+
+assign DACK_pin = DACK_o | DACK_hold;
+assign SCSI_CS_pin = SCSI_CS_o | SCSI_CS_hold;
 
 always @(posedge CLK135 or posedge INCFIFO or negedge RESET_ ) begin
     if (INCFIFO | ~RESET_) //ack the fifo inc request

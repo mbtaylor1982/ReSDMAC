@@ -8,7 +8,8 @@ from board import Board, memory_byte
 
 
 async def dma_transfer(dut, length=32, address=0x00101000, waits=0, handoff="idle",
-                       ack_phase=21, ramsey=7, profile=None, grant_delay=None):
+                       ack_phase=21, ramsey=7, profile=None, grant_delay=None,
+                       wd_timing=None):
     direction = os.environ["DMA_DIRECTION"]
     termination = os.environ["DMA_TERMINATION"]
     to_memory = direction == "to_memory"
@@ -18,8 +19,13 @@ async def dma_transfer(dut, length=32, address=0x00101000, waits=0, handoff="idl
     name = f"{direction}_{termination}_{address:08x}_{length}_{waits}_{handoff}_{ack_phase}_{ramsey}"
     if profile:
         name = f"{profile}_{name}"
+    if wd_timing:
+        name = f"wd_{wd_timing['request_phase']}_{wd_timing['drq_release']}_{wd_timing.get('recovery', 'relaxed')}_{name}"
     try:
         await board.start()
+        if wd_timing:
+            import scsi_order
+            scsi_order.start(board)
         expected = bytes(memory_byte(address + i) for i in range(length))
         if profile:
             await board.start_os_dma(profile, address, to_memory)
@@ -28,7 +34,11 @@ async def dma_transfer(dut, length=32, address=0x00101000, waits=0, handoff="idl
             await board.cpu(0x0C, address)
             assert await board.cpu(0x0C) == address, "Ramsey ACR readback"
             await board.cpu(0x10)
-        await board.peripheral(expected, to_memory)
+        if wd_timing:
+            from wd_timing import peripheral
+            await peripheral(board, expected, to_memory, **wd_timing)
+        else:
+            await board.peripheral(expected, to_memory)
         if profile:
             completed = await board.finish_os_dma(profile, to_memory)
             if to_memory:
@@ -37,6 +47,8 @@ async def dma_transfer(dut, length=32, address=0x00101000, waits=0, handoff="idl
         else:
             await board.finish()
         assert board.peripheral_reads == (length if to_memory else 0), "Peripheral read count"
+        if wd_timing:
+            scsi_order.complete(board, length)
         assert board.peripheral_writes == (0 if to_memory else length), "Peripheral write count"
         assert board.grants > 0, "No DMA ownership observed"
         assert board.cycles, "No memory transactions observed"

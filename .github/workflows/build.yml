@@ -49,6 +49,14 @@ jobs:
         working-directory: Quartus
         run: quartus_sh -t RESDMAC.tcl -device "$DEVICE" -version "$VERSION"
 
+      - name: Check SCSI select ordering reserves
+        working-directory: Quartus
+        # FPGA-only guard margins; external board timing still needs sign-off.
+        run: |
+          quartus_sta -t ../tools/report_scsi_pins.tcl
+          python3 ../tools/check_scsi_order.py scsi_pin_reports --profile staged --assertion-reserve 5 --release-reserve 20 > "output_files_$DEVICE/scsi_order.json"
+          cp -r scsi_pin_reports "output_files_$DEVICE/"
+
       - name: calcualte file checksums
         run: |
           sha256sum "Quartus/output_files_$DEVICE/RESDMAC.pof" > "Quartus/output_files_$DEVICE/RESDMAC_pof_sha256.txt"

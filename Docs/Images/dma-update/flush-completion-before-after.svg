@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="878" viewBox="0 0 1160 878" role="img" aria-labelledby="title desc">
+<title id="title">Software-visible flush completion: before and after</title><desc id="desc">Illustrative one-byte interrupted read with a delayed bus grant. Before, software sees empty and stops before memory receives data. After, status stays not empty while flush is pending, and becomes empty only after the padded write completes and the bus is released.</desc>
+<rect width="1160" height="878" fill="#ffffff"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="30" y="37" font-size="25" fill="#172b4d" font-weight="bold" text-anchor="start">Empty storage is not the same as a completed flush</text>
+<text x="30" y="64" font-size="16" fill="#52657a" font-weight="normal" text-anchor="start">One-byte interrupted SCSI read; delayed grant. Logical assertions, not active-low socket signals.</text>
+<rect x="20" y="95" width="1120" height="345" rx="6" fill="#f8fafc" stroke="#d5dfe9"/>
+<text x="38" y="125" font-size="20" fill="#b42318" font-weight="bold" text-anchor="start">BEFORE — an early empty status allows STOP to discard the tail</text>
+<text x="280" y="155" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">FLUSH</text>
+<text x="280" y="172" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">requested</text>
+<path d="M280,180 L280,415" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="435" y="155" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">First status</text>
+<text x="435" y="172" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">poll</text>
+<path d="M435,180 L435,415" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="600" y="155" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">Bus becomes</text>
+<text x="600" y="172" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">available</text>
+<path d="M600,180 L600,415" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="760" y="155" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">Memory</text>
+<text x="760" y="172" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">accepts write</text>
+<path d="M760,180 L760,415" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="915" y="155" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">Bus</text>
+<text x="915" y="172" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">released</text>
+<path d="M915,180 L915,415" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="1070" y="155" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">Later status</text>
+<text x="1070" y="172" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">poll</text>
+<path d="M1070,180 L1070,415" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="38" y="207" font-size="16" fill="#172b4d" font-weight="normal" text-anchor="start">Raw FIFOEMPTY</text>
+<text x="38" y="251" font-size="16" fill="#172b4d" font-weight="normal" text-anchor="start">FLUSHFIFO pending</text>
+<text x="38" y="295" font-size="16" fill="#172b4d" font-weight="normal" text-anchor="start">Status: FIFO empty</text>
+<text x="38" y="339" font-size="16" fill="#172b4d" font-weight="normal" text-anchor="start">Committed bytes</text>
+<text x="38" y="391" font-size="16" fill="#172b4d" font-weight="normal" text-anchor="start">Software / result</text>
+<path d="M255,195 H1110" fill="none" stroke="#2563eb" stroke-width="3"/>
+<path d="M255,257 H280 V239 H495" fill="none" stroke="#b42318" stroke-width="3"/>
+<rect x="515" y="229" width="590" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="810.0" y="251" font-size="15" fill="#52657a" font-weight="normal" text-anchor="middle">Post-STOP internal state omitted</text>
+<path d="M255,283 H1110" fill="none" stroke="#b42318" stroke-width="3"/>
+<rect x="255" y="317" width="850" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="680.0" y="339" font-size="15" fill="#172b4d" font-weight="normal" text-anchor="middle">0</text>
+<rect x="340" y="369" width="210" height="30" rx="6" fill="#fff0ee" stroke="none"/>
+<text x="445.0" y="391" font-size="15" fill="#b42318" font-weight="normal" text-anchor="middle">Poll: empty → STOP</text>
+<rect x="590" y="369" width="515" height="30" rx="6" fill="#fff0ee" stroke="none"/>
+<text x="847.5" y="391" font-size="15" fill="#b42318" font-weight="normal" text-anchor="middle">No write: STOP already ended the transfer</text>
+<rect x="20" y="460" width="1120" height="345" rx="6" fill="#f8fafc" stroke="#d5dfe9"/>
+<text x="38" y="490" font-size="20" fill="#087f5b" font-weight="bold" text-anchor="start">AFTER — keep completion pending until the write is finished</text>
+<text x="280" y="520" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">FLUSH</text>
+<text x="280" y="537" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">requested</text>
+<path d="M280,545 L280,780" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="435" y="520" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">First status</text>
+<text x="435" y="537" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">poll</text>
+<path d="M435,545 L435,780" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="600" y="520" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">Bus becomes</text>
+<text x="600" y="537" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">available</text>
+<path d="M600,545 L600,780" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="760" y="520" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">Memory</text>
+<text x="760" y="537" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">accepts write</text>
+<path d="M760,545 L760,780" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="915" y="520" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">Bus</text>
+<text x="915" y="537" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">released</text>
+<path d="M915,545 L915,780" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="1070" y="520" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">Later status</text>
+<text x="1070" y="537" font-size="13" fill="#52657a" font-weight="normal" text-anchor="middle">poll</text>
+<path d="M1070,545 L1070,780" fill="none" stroke="#d5dfe9" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="38" y="572" font-size="16" fill="#172b4d" font-weight="normal" text-anchor="start">Raw FIFOEMPTY</text>
+<text x="38" y="616" font-size="16" fill="#172b4d" font-weight="normal" text-anchor="start">FLUSHFIFO pending</text>
+<text x="38" y="660" font-size="16" fill="#172b4d" font-weight="normal" text-anchor="start">Status: FIFO empty</text>
+<text x="38" y="704" font-size="16" fill="#172b4d" font-weight="normal" text-anchor="start">Committed bytes</text>
+<text x="38" y="756" font-size="16" fill="#172b4d" font-weight="normal" text-anchor="start">Software / result</text>
+<path d="M255,560 H1110" fill="none" stroke="#2563eb" stroke-width="3"/>
+<path d="M255,622 H280 V604 H915 V622 H1110" fill="none" stroke="#087f5b" stroke-width="3"/>
+<path d="M255,648 H280 V666 H915 V648 H1110" fill="none" stroke="#087f5b" stroke-width="3"/>
+<rect x="255" y="682" width="485" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="497.5" y="704" font-size="15" fill="#172b4d" font-weight="normal" text-anchor="middle">0</text>
+<rect x="760" y="682" width="345" height="30" rx="6" fill="#e9f8f1" stroke="none"/>
+<text x="932.5" y="704" font-size="15" fill="#087f5b" font-weight="normal" text-anchor="middle">2 = one byte + one padding byte</text>
+<rect x="340" y="734" width="210" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="445.0" y="756" font-size="15" fill="#087f5b" font-weight="normal" text-anchor="middle">Poll: not empty</text>
+<rect x="590" y="734" width="300" height="30" rx="6" fill="#f1f5f9" stroke="none"/>
+<text x="740.0" y="756" font-size="15" fill="#087f5b" font-weight="normal" text-anchor="middle">Complete pending memory write</text>
+<rect x="930" y="734" width="175" height="30" rx="6" fill="#e9f8f1" stroke="none"/>
+<text x="1017.5" y="756" font-size="15" fill="#087f5b" font-weight="normal" text-anchor="middle">Empty → STOP</text>
+<text x="30" y="840" font-size="17" fill="#172b4d" font-weight="bold" text-anchor="start">After the fix: software-visible empty = raw FIFOEMPTY AND NOT FLUSHFIFO.</text>
+<text x="30" y="864" font-size="14" fill="#52657a" font-weight="normal" text-anchor="start">Event order only, not a VCD trace. Memory acceptance and bus release occur only in the AFTER sequence.</text>
+</g></svg>

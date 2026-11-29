@@ -108,6 +108,7 @@ wire PRESET; // Peripherial Reset Sets IOR_ and IOW_ active to reset SCSI IC
 wire WE;
 wire RE;
 wire SCSI_CS;
+wire SCSI_RE_PIN, SCSI_WE_PIN, SCSI_DACK_PIN, SCSI_CS_PIN;
 wire LS2CPU;
 wire DREQ_;
 wire INCNO;
@@ -258,6 +259,10 @@ SCSI_SM u_SCSI_SM(
     .WE_o      (WE          ),
     .SCSI_CS_o (SCSI_CS     ),
     .DACK_o    (DACK_o      ),
+    .RE_pin    (SCSI_RE_PIN ),
+    .WE_pin    (SCSI_WE_PIN ),
+    .DACK_pin  (SCSI_DACK_PIN),
+    .SCSI_CS_pin (SCSI_CS_PIN),
     .INCBO_o   (INCBO       ),
     .INCNO_o   (INCNO_SCSI  ),
     .INCNI_o   (INCNI_SCSI  ),
@@ -358,10 +363,10 @@ assign dsack_int = (REG_DSK_ & LS2CPU);
 
 
 //SCSI outputs
-assign _IOR = ~(PRESET | RE);
-assign _IOW = ~(PRESET | WE);
-assign _CSS = ~ SCSI_CS;
-assign _DACK = ~ DACK_o;
+assign _IOR = ~(PRESET | SCSI_RE_PIN);
+assign _IOW = ~(PRESET | SCSI_WE_PIN);
+assign _CSS = ~ SCSI_CS_PIN;
+assign _DACK = ~ SCSI_DACK_PIN;
 
 
 //internal connections
