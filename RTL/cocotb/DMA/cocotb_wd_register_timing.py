@@ -20,12 +20,14 @@ def now():
 
 
 async def register_access(dut, read, offset, access_ns, response_delay_ns=0,
-                          scenario="ideal"):
-    board = Board(dut, "sterm")
+                          scenario="ideal", cpu_launch_phase_ns=1,
+                          cpu_response_wait_cycles=0, scsi_setup_ns=5):
+    board = Board(dut, "sterm", cpu_launch_phase_ns=cpu_launch_phase_ns,
+                  cpu_response_wait_cycles=cpu_response_wait_cycles)
     samples = []
     try:
         await board.start()
-        scsi_order.start(board)
+        scsi_order.start(board, min_setup_ns=scsi_setup_ns)
         previous_end = None
         for byte in (0x35, 0xCA, 0x69):
             async def peripheral():

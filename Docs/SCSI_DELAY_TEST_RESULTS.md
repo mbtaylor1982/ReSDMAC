@@ -1,5 +1,9 @@
 # SCSI delayed-response test results
 
+Follow-up: [29 November timing results](TIMING_RESUME_RESULTS.md) records the
+implemented read extension, receive-data retention fix and fresh fitted checks.
+The failure results below describe the earlier checkpoint.
+
 Date: 23 November 2026. This extends the
 [provisional-profile screening](SCSI_PROFILE_TIMING_RESULTS.md).
 

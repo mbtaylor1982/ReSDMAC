@@ -54,7 +54,7 @@ jobs:
         # FPGA-only guard margins; external board timing still needs sign-off.
         run: |
           quartus_sta -t ../tools/report_scsi_pins.tcl
-          python3 ../tools/check_scsi_order.py scsi_pin_reports --profile staged --assertion-reserve 5 --release-reserve 20 > "output_files_$DEVICE/scsi_order.json"
+          python3 ../tools/check_scsi_order.py scsi_pin_reports --profile select-setup --assertion-reserve 25 --release-reserve 20 > "output_files_$DEVICE/scsi_order.json"
           cp -r scsi_pin_reports "output_files_$DEVICE/"
 
       - name: calcualte file checksums

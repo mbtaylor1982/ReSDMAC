@@ -169,7 +169,8 @@ always @(posedge CLK90 or negedge CRESET_) begin
 end
 
 // At 25 MHz, CLK90 rises 10 ns before SCLK falls. Preserve the sequencer's
-// pulse widths while moving socket strobes after select assertion. Keeping
+// pulse widths. The sequencer now asserts select one full clock earlier,
+// giving 50 ns nominal select setup. Keeping
 // selects for one additional CLK90 period gives 30 ns nominal release margin.
 // FIFO capture still uses the original RE_o/DACK_o timing below.
 always @(negedge CLK or negedge CRESET_) begin

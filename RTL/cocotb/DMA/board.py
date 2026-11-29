@@ -8,7 +8,7 @@ from pathlib import Path
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import FallingEdge, RisingEdge, Timer
+from cocotb.triggers import FallingEdge, RisingEdge, Timer, ReadOnly
 from cocotb.utils import get_sim_time
 
 
@@ -31,7 +31,8 @@ def memory_byte(address):
 
 class Board:
     def __init__(self, dut, termination, wait_states=0, grant_delay=80, ramsey=7,
-                 handoff="idle", ack_phase=21):
+                 handoff="idle", ack_phase=21, cpu_launch_phase_ns=1,
+                 cpu_response_wait_cycles=0):
         self.d = dut
         self.termination = termination
         self.wait_states = wait_states
@@ -39,6 +40,9 @@ class Board:
         self.ramsey = ramsey
         self.handoff = handoff
         self.ack_phase = ack_phase
+        # Socket-side stimulus envelopes, not models of named accelerators.
+        self.cpu_launch_phase_ns = cpu_launch_phase_ns
+        self.cpu_response_wait_cycles = cpu_response_wait_cycles
         self.acr = 0
         self.memory = {}
         self.cycles = []
@@ -63,7 +67,7 @@ class Board:
         await Timer(200, units="ns")
         d.reset_n.value = 1
         await Timer(200, units="ns")
-        for model in (self.arbiter, self.memory_slave, self.monitor):
+        for model in (self.arbiter, self.memory_slave, self.monitor, self.ownership_monitor):
             self.tasks.append(cocotb.start_soon(model()))
 
     async def edge(self):
@@ -89,7 +93,8 @@ class Board:
         self.cpu_pending = True
         await wait_for(lambda: value(d.dmaen_n) and value(d.grant_n) and value(d.bgack_n),
                        "CPU waiting for DMA bus release")
-        await self.edge()
+        await RisingEdge(d.clk)
+        await Timer(self.cpu_launch_phase_ns, units="ns")
         d.cpu_address.value = 0xDD0000 + offset
         d.cpu_rw.value = int(data is None)
         d.cpu_enable.value = 1
@@ -119,6 +124,8 @@ class Board:
             d.response_n.value = 2
         await wait_for(lambda: value(d.dsack_n) != 3, f"CPU register {offset:#x}", 3000)
         await self.edge()
+        for _ in range(self.cpu_response_wait_cycles):
+            await self.edge()
         result = value(d.data_bus)
         if 0x0C <= offset <= 0x0F:
             assert value(d.dsack_n) == 2, "ACR must terminate as an 8-bit port"
@@ -290,9 +297,27 @@ class Board:
             d.memory_enable.value = 0
             await Timer(5, units="ns")
 
+    async def ownership_monitor(self):
+        """Check acquisition at the event, before a legal grant withdrawal.
+
+        A 5 ns polling monitor can miss SBG held briefly after BGACK asserts.
+        Ownership must remain exclusive even after the arbiter withdraws SBG.
+        """
+        d = self.d
+        while True:
+            await FallingEdge(d.dmaen_n)
+            await ReadOnly()
+            assert not value(d.grant_n), "Ownership without SBG"
+            assert not value(d.cpu_enable) and not value(d.other_owner), "Ownership before old master releases"
+            assert not value(d.bgack_n), "Ownership without BGACK"
+            assert value(d.as_n) and value(d.dsack_n) == 3 and value(d.sterm_n), \
+                "Ownership before previous cycle clears"
+            await RisingEdge(d.dmaen_n)
+            await ReadOnly()
+            assert value(d.as_n) and value(d.ds_n), "Bus released during DMA cycle"
+
     async def monitor(self):
         d = self.d
-        was_owned = False
         previous_ior = previous_iow = 1
         while True:
             await Timer(5, units="ns")
@@ -303,12 +328,6 @@ class Board:
                 assert not value(d.cpu_enable), "CPU and SDMAC drive control bus together"
                 assert not value(d.other_owner), "SDMAC steals another master's bus"
                 assert value(d.bgack_n) == 0
-            if owned and not was_owned:
-                assert value(d.grant_n) == 0, "Ownership without SBG"
-                assert value(d.as_n) and value(d.dsack_n) == 3 and value(d.sterm_n), \
-                    "Ownership before previous cycle clears"
-            if was_owned and not owned:
-                assert value(d.as_n) and value(d.ds_n), "Bus released during DMA cycle"
             if not value(d.as_n) and not value(d.ds_n) and (value(d.dsack_n) != 3 or not value(d.sterm_n)):
                 value(d.data_bus)
             ior, iow = value(d.ior_n), value(d.iow_n)
@@ -325,7 +344,6 @@ class Board:
                     assert not value(d.dack_n), "Peripheral write without DACK"
                     self.peripheral_writes += 1
             previous_ior, previous_iow = ior, iow
-            was_owned = owned
 
     async def peripheral(self, data, to_memory):
         """WD33C93 byte handshakes; output sampled before WE rises."""

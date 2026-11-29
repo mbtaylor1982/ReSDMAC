@@ -9,13 +9,16 @@ from board import Board, memory_byte
 
 async def dma_transfer(dut, length=32, address=0x00101000, waits=0, handoff="idle",
                        ack_phase=21, ramsey=7, profile=None, grant_delay=None,
-                       wd_timing=None):
+                       wd_timing=None, cpu_launch_phase_ns=1,
+                       cpu_response_wait_cycles=0, scsi_setup_ns=5):
     direction = os.environ["DMA_DIRECTION"]
     termination = os.environ["DMA_TERMINATION"]
     to_memory = direction == "to_memory"
     board = Board(dut, termination, wait_states=waits,
                   grant_delay=80 + waits * 40 if grant_delay is None else grant_delay,
-                  handoff=handoff, ack_phase=ack_phase, ramsey=ramsey)
+                  handoff=handoff, ack_phase=ack_phase, ramsey=ramsey,
+                  cpu_launch_phase_ns=cpu_launch_phase_ns,
+                  cpu_response_wait_cycles=cpu_response_wait_cycles)
     name = f"{direction}_{termination}_{address:08x}_{length}_{waits}_{handoff}_{ack_phase}_{ramsey}"
     if profile:
         name = f"{profile}_{name}"
@@ -25,7 +28,7 @@ async def dma_transfer(dut, length=32, address=0x00101000, waits=0, handoff="idl
         await board.start()
         if wd_timing:
             import scsi_order
-            scsi_order.start(board)
+            scsi_order.start(board, min_setup_ns=scsi_setup_ns)
         expected = bytes(memory_byte(address + i) for i in range(length))
         if profile:
             await board.start_os_dma(profile, address, to_memory)

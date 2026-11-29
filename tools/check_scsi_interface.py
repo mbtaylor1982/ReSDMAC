@@ -14,7 +14,26 @@ from summarize_scsi_data import properties
 from scsi_uncertainty import uncertainty
 
 
-def analyze(loads, profile_path, scenario):
+def register_tx_change(cpu_write_contract):
+    """Earliest changed TX latch, relative to internal register WE assertion.
+
+    DSACK asserts at +160. An aligned 25 MHz 68030 recognizes it at +170,
+    ends the write at +210, and holds data through +217 (#25). The first TX
+    latch thereafter is +225. +185 remains the unqualified-master bound.
+    This does not establish the CPU clock/board contract on real hardware.
+    """
+    return {"unqualified": 185, "mc68030-25mhz": 225}[cpu_write_contract]
+
+
+def analyze(loads, profile_path, scenario, event_model="checkpoint",
+            cpu_write_contract="unqualified"):
+    register_tx = register_tx_change(cpu_write_contract)
+    # Event separations must match the fitted RTL, not merely its clock phase.
+    register_capture = {"checkpoint": 200, "extended-register-read": 240,
+                        "select-setup-dma-read": 240}[event_model]
+    extended_select = event_model == "select-setup-dma-read"
+    select_setup = 50 if extended_select else 10
+    dma_capture = 150 if extended_select else 110
     profile = json.loads(profile_path.read_text())
     p = profile["parameters"]
     load_range = p["scsi_output_load"][scenario]
@@ -63,13 +82,13 @@ def analyze(loads, profile_path, scenario):
             for strobe in ("IOR", "IOW"):
                 s, t = pin(select, "fall", "setup"), pin(strobe, "fall", "hold")
                 u = uncertainty(sdc, s["launch_clock"], t["launch_clock"], "setup")
-                add(f"{select}_{strobe}_assertion", 10+t["arrival"]-s["arrival"]-mismatch-p["wd_select_setup"]["value"], u)
+                add(f"{select}_{strobe}_assertion", select_setup+t["arrival"]-s["arrival"]-mismatch-p["wd_select_setup"]["value"], u)
                 s, t = pin(select, "rise", "hold"), pin(strobe, "rise", "setup")
                 u = uncertainty(sdc, t["launch_clock"], s["launch_clock"], "setup")
                 separation = 70 if select == "CSS" and strobe == "IOW" else 30
                 add(f"{select}_{strobe}_release", separation+s["arrival"]-t["arrival"]-mismatch-p["wd_select_hold"]["value"], u)
 
-        for mode, group, capture_window, release_after_capture in (("register", "rx", 200, 40), ("dma", "fifo", 110, 10)):
+        for mode, group, capture_window, release_after_capture in (("register", "rx", register_capture, 40), ("dma", "fifo", dma_capture, 10)):
             strobe = pin("IOR", "fall", "setup")
             worst = min(data(group, "setup"), key=lambda r: r["required"]-100-r["arrival"])
             u = uncertainty(sdc, strobe["launch_clock"], worst["capture_clock"], "setup")
@@ -85,7 +104,10 @@ def analyze(loads, profile_path, scenario):
         # DMA WE releases at +90 ns, register WE at +170 ns. Output gating
         # becomes inactive at +160/+200 ns respectively. Earliest potentially
         # changed TX latch after completion is +185 ns in this event model.
-        for mode, release, gate_off in (("dma", 90, 160), ("register", 170, 200)):
+        # DMA preselection moves release and pointer-change events by 40 ns;
+        # the initial TX latch is still active during that setup cycle.
+        dma_shift = 40 if extended_select else 0
+        for mode, release, gate_off in (("dma", 90+dma_shift, 160+dma_shift), ("register", 170, 200)):
             tx_late = max(data("tx", "setup"), key=lambda r: r["arrival"])
             gate_late = max(data("gate", "setup"), key=lambda r: r["arrival"])
             strobe = pin("IOW", "rise", "hold")
@@ -96,7 +118,8 @@ def analyze(loads, profile_path, scenario):
             tx_early = min(data("tx", "hold"), key=lambda r: r["arrival"])
             gate_early = min(data("gate", "hold"), key=lambda r: r["arrival"])
             strobe = pin("IOW", "rise", "setup")
-            earliest_change = min(185+tx_early["arrival"], gate_off+gate_early["arrival"])
+            earliest_tx_change = 185 + dma_shift if mode == "dma" else register_tx
+            earliest_change = min(earliest_tx_change+tx_early["arrival"], gate_off+gate_early["arrival"])
             u = max(uncertainty(sdc, strobe["launch_clock"], r["launch_clock"], "setup") for r in (tx_early, gate_early))
             add(f"{mode}_write_hold", earliest_change-release-strobe["arrival"]-mismatch-p["wd_write_hold"]["value"], u)
     reports = {}
@@ -106,10 +129,13 @@ def analyze(loads, profile_path, scenario):
                 if path.is_file():reports[str(path.relative_to(loads))] = hashlib.sha256(path.read_bytes()).hexdigest()
     return dict(profile_id=profile["profile_id"], scenario=scenario,
                 profile_semantic_sha256=hashlib.sha256(json.dumps(profile,sort_keys=True,separators=(",", ":")).encode()).hexdigest(),
-                event_model="staged_SCLK_fall_register_capture_200ns_dma_capture_110ns",
+                event_model=event_model, register_capture_window_ns=register_capture,
+                dma_capture_window_ns=dma_capture, select_setup_ns=select_setup,
+                cpu_write_contract=cpu_write_contract,
                 signoff=False, passed=all(r["slack_ns"] >= 0 for r in rows), rows=rows,
                 report_hashes=reports,
                 limitations=["Lumped capacitive load, not validated board signal integrity",
+                             "MC68030 contract assumes an aligned 25 MHz CPU clock; not accelerator qualification",
                              "Write event assumptions require unchanged sequencer and legal CPU data hold",
                              "Read hold covers strobe-driven WD release; input gating needs separate checks",
                              "Bus turnaround, reset overrides, CPU interface and asynchronous inputs remain open"])
@@ -121,9 +147,16 @@ if __name__ == "__main__":
     parser.add_argument("--assumptions", type=Path, default=Path("Quartus/constraints/profiles/a3000_25mhz_provisional_v1.json"))
     parser.add_argument("--scenario", choices=("base", "stress"), default="base")
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--event-model", required=True,
+                        choices=("checkpoint", "extended-register-read", "select-setup-dma-read"),
+                        help="Must match the RTL used to produce the fitted reports")
+    parser.add_argument("--cpu-write-contract", default="unqualified",
+                        choices=("unqualified", "mc68030-25mhz"),
+                        help="Keep unqualified for accelerators without a verified completion contract")
     args = parser.parse_args()
     try:
-        result = analyze(args.loads, args.assumptions, args.scenario)
+        result = analyze(args.loads, args.assumptions, args.scenario, args.event_model,
+                         args.cpu_write_contract)
         args.output.write_text(json.dumps(result, indent=2)+"\n", encoding="utf-8")
     except (OSError, ValueError, KeyError, TypeError) as exc:
         parser.exit(2, f"SCSI interface analysis error: {exc}\n")

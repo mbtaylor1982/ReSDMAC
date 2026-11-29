@@ -107,7 +107,7 @@ quartus_sta -t /work/tools/report_scsi_data.tcl
 From the repository root, using the 10M02 fit as an example:
 
 ```text
-python tools/check_scsi_profile.py sim_build/wd_order_builds/10M02SCU169C8G/Quartus/scsi_pin_reports --assumptions Quartus/constraints/profiles/a3000_25mhz_provisional_v1.json --output sim_build/scsi_profile_analysis/10m02-order.json
+python tools/check_scsi_profile.py sim_build/wd_order_builds/10M02SCU169C8G/Quartus/scsi_pin_reports --assumptions Quartus/constraints/profiles/a3000_25mhz_provisional_v1.json --event-profile staged --output sim_build/scsi_profile_analysis/10m02-order.json
 python tools/summarize_scsi_data.py sim_build/wd_order_builds/10M02SCU169C8G/Quartus --assumptions Quartus/constraints/profiles/a3000_25mhz_provisional_v1.json --output sim_build/scsi_profile_analysis/10m02-data.json
 ```
 

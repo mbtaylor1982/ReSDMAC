@@ -1,8 +1,10 @@
 """WD33C93A DMA pin timing, datasheet sections 9.1.7 and 9.1.8.
 
-Digital timing only; no board propagation or FPGA post-fit delays.
+Digital timing only; no per-signal board propagation or FPGA post-fit delays.
 Sample at simulator precision (100 ps). Read data is deliberately invalid
 until the 70 ns maximum access time and released at the 5 ns minimum hold.
+response_delay_ns optionally adds an equivalent return-path allowance for
+sensitivity tests; it does not change the specified WD access time.
 """
 import json
 from pathlib import Path
@@ -19,7 +21,7 @@ def now():
 
 
 async def peripheral(board, data, to_memory, request_phase=0, drq_release=90,
-                     recovery="relaxed"):
+                     recovery="relaxed", response_delay_ns=0):
     d = board.d
     strobe = d.ior_n if to_memory else d.iow_n
     previous_end = None
@@ -30,7 +32,7 @@ async def peripheral(board, data, to_memory, request_phase=0, drq_release=90,
         # These events are independent: DRQ may rise after RE/WE has risen.
         events = [(drq_release, "drq")]
         if to_memory:
-            events.append((70, "data"))
+            events.append((70 + response_delay_ns, "data"))
         elapsed = 0
         for delay, event in sorted(events):
             if delay > elapsed:

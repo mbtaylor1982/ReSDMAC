@@ -35,6 +35,7 @@ module SCSI_SM_INTERNALS(
 
 localparam [4:0]
     IDLE_DMA_RD = 0,  // Idle state / start of DMA read
+    CPU_SELECT  = 11, // Full select setup cycle before register strobe.
     CPUREQ      = 8,  // Idle state / start of CPU <-> SCSI transfer
     IDLE_DMA_WR = 16, // Idle state / start of DMA write
 
@@ -46,6 +47,7 @@ localparam [4:0]
     C2S_5   = 14,
 
     //FIFO to SCSI States
+    F2S_0   = 15, // Strobe starts after the DMA select setup cycle.
     F2S_1   = 28,
     F2S_2   = 2,
     F2S_3   = 18,
@@ -58,8 +60,11 @@ localparam [4:0]
     S2C_4   = 19,
     S2C_5   = 9,
     S2C_6   = 25,
+    S2C_7   = 7,  // Hold returned data until the CPU releases the cycle.
 
     //SCSI to FIFO States
+    S2F_0   = 13,
+    S2F_WAIT = 21, // Additional read access/capture margin.
     S2F_1   = 24,
     S2F_2   = 4,
     S2F_3   = 20,
@@ -82,20 +87,21 @@ begin
         case (state_reg)
             IDLE_DMA_RD: begin
                 casex({START_S2F, CCPUREQ, START_DMA_WR})
-                    3'b100  : state_reg <= S2F_1;
-                    3'bx1x  : state_reg <= CPUREQ;
+                    3'b100  : state_reg <= S2F_0;
+                    3'bx1x  : state_reg <= CPU_SELECT;
                     3'bxx1  : state_reg <= IDLE_DMA_WR;
                     default : state_reg <= IDLE_DMA_RD;
                 endcase
             end
             IDLE_DMA_WR: begin
                 casex ({START_F2S, CCPUREQ, START_DMA_RD})
-                    3'b100  : state_reg <= F2S_1;
-                    3'bx1x  : state_reg <= CPUREQ;
+                    3'b100  : state_reg <= F2S_0;
+                    3'bx1x  : state_reg <= CPU_SELECT;
                     3'bxx1  : state_reg <= IDLE_DMA_RD;
                     default : state_reg <= IDLE_DMA_RD;
                 endcase
             end
+            CPU_SELECT: state_reg <= CPUREQ;
             CPUREQ: state_reg <= RW ? S2C_1 : C2S_1;
 
             //CPU to SCSI
@@ -111,17 +117,21 @@ begin
             S2C_3: state_reg <= S2C_4;
             S2C_4: state_reg <= S2C_5;
             S2C_5: state_reg <= S2C_6;
-            S2C_6: state_reg <= CDSACK_ ? IDLE_DMA_RD : S2C_6;
+            S2C_6: state_reg <= S2C_7;
+            S2C_7: state_reg <= CDSACK_ ? IDLE_DMA_RD : S2C_7;
 
             //FIFO to SCSI
+            F2S_0: state_reg <= F2S_1;
             F2S_1: state_reg <= F2S_2;
             F2S_2: state_reg <= F2S_3;
             F2S_3: state_reg <= F2S_4;
             F2S_4: state_reg <= IDLE_DMA_WR;
 
             //SCSI to FIFO
+            S2F_0: state_reg <= S2F_1;
             S2F_1: state_reg <= S2F_2;
-            S2F_2: state_reg <= S2F_3;
+            S2F_2: state_reg <= S2F_WAIT;
+            S2F_WAIT: state_reg <= S2F_3;
             S2F_3: state_reg <= S2F_4;
             // Preserve at least three idle clocks between read strobes,
             // including when WD reasserts DREQ at its earliest legal time.
@@ -154,16 +164,17 @@ begin
         IDLE_DMA_RD: begin
             if (START_S2F) begin
                 DACK <= 1'b1;
-                RE   <= 1'b1;
                 S2F  <= 1'b1;
             end
         end
         IDLE_DMA_WR: begin
             if (START_F2S) begin
                 DACK <= 1'b1;
-                WE   <= 1'b1;
                 F2S  <= 1'b1;
             end
+        end
+        CPU_SELECT: begin
+            SCSI_CS <= 1'b1;
         end
         CPUREQ: begin
             SCSI_CS     <= 1'b1;
@@ -202,7 +213,7 @@ begin
         end
 
         //FIFO to SCSI
-        F2S_1: begin
+        F2S_0, F2S_1: begin
             WE          <= 1'b1;
             F2S         <= 1'b1;
             DACK        <= 1'b1;
@@ -241,25 +252,30 @@ begin
             SCSI_CS     <= 1'b1;
         end
         S2C_5: begin
-            // WD33C93A register reads may take 180 ns. Acknowledge one
-            // clock later and hold RE/CS through the following data capture.
+            // Keep the register read active through the additional capture
+            // window for WD access plus FPGA and board propagation delays.
             RE          <= 1'b1;
             S2CPU       <= 1'b1;
             SCSI_CS     <= 1'b1;
-            SET_DSACK   <= 1'b1;
         end
         S2C_6: begin
+            RE          <= 1'b1;
+            SCSI_CS     <= 1'b1;
+            S2CPU       <= 1'b1;
+            SET_DSACK   <= 1'b1;
+        end
+        S2C_7: begin
             S2CPU       <= 1'b1;
         end
 
         //SCSI to FIFO
-        S2F_1: begin
+        S2F_0, S2F_1: begin
             RE          <= 1'b1;
             S2F         <= 1'b1;
             DACK        <= 1'b1;
         end
-        S2F_2: begin
-            // Three clocks give RE margin above the WD's 80 ns minimum.
+        S2F_2, S2F_WAIT: begin
+            // Four clocks include margin for loaded FPGA and board paths.
             // Keep DACK active; final FIFO capture precedes pointer advance.
             RE          <= 1'b1;
             DACK        <= 1'b1;

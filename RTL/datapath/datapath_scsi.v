@@ -39,6 +39,7 @@ wire [7:0] SCSI_DATA_TX;
 
 reg [7:0] SCSI_DATA__RX_LATCHED;
 reg [7:0] SCSI_DATA__TX_LATCHED;
+reg SCSI_RX_CAPTURED;
 
 assign SCSI_OUT = (F2S | CPU2S);
 assign SCSI_IN  = (S2F | S2CPU);
@@ -72,10 +73,16 @@ assign SCSI_DATA_OUT = SCSI_OUT ? {SCSI_DATA__TX_LATCHED, SCSI_DATA__TX_LATCHED}
 assign SCSI_DATA_RX = SCSI_IN ? SCSI_DATA_IN[7:0] : 8'h00;
 
 always @(negedge CLK, negedge S2CPU) begin
-    if (~S2CPU)
+    if (~S2CPU) begin
         SCSI_DATA__RX_LATCHED <= 8'h00;
-    else if (~LS2CPU)
+        SCSI_RX_CAPTURED <= 1'b0;
+    end
+    else if (~LS2CPU && ~SCSI_RX_CAPTURED) begin
+        // Capture once after acknowledgement. The WD may release its data
+        // before a slower CPU/bridge finishes the acknowledged bus cycle.
         SCSI_DATA__RX_LATCHED <= SCSI_DATA_RX;
+        SCSI_RX_CAPTURED <= 1'b1;
+    end
 end
 
 always @(negedge CLK135) begin

@@ -1,5 +1,9 @@
 # Timing research and constraint plan
 
+Latest progress: [29 November results](TIMING_RESUME_RESULTS.md) and
+[A3000/A3000T accelerator validation plan](ACCELERATOR_COMPATIBILITY.md).
+The dated baseline and research below are retained for context.
+
 Date: 2026-11-21. Baseline: `668fa81175537e572a15b345fcefbdbd4e1e2cba`.
 
 Status: research and implementation plan. No RTL, PLL or production SDC changes are made by this document. Timing closure is not yet demonstrated.

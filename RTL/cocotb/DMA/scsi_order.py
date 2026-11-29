@@ -1,8 +1,8 @@
 """Pin-level select/strobe ordering, including project guard margins.
 
-WD33C93A requires nonnegative select setup/hold. These checks reserve 5 ns
-before and 20 ns after each strobe at nominal RTL timing; fitted and board
-budgets remain a separate obligation. Start after reset has completed.
+WD33C93A requires nonnegative select setup/hold. The historical default reserves
+5 ns before and 20 ns after each strobe. Margin tests request 25 ns setup;
+fitted and board budgets remain separate. Start after reset has completed.
 """
 import cocotb
 from cocotb.triggers import Timer
@@ -11,7 +11,7 @@ from cocotb.utils import get_sim_time
 from board import value
 
 
-def start(board):
+def start(board, min_setup_ns=5):
     board.scsi_order = []
 
     async def monitor():
@@ -34,7 +34,7 @@ def start(board):
                     assert len(selected) == 1, "Strobe needs exactly one of CS/DACK"
                     select = selected[0]
                     setup = now - asserted[select]
-                    assert setup >= 4.9, f"{select} setup before {strobe}: {setup:.1f} ns"
+                    assert setup >= min_setup_ns - 0.1, f"{select} setup before {strobe}: {setup:.1f} ns"
                     row = dict(select=select, strobe=strobe, setup_ns=setup)
                     board.scsi_order.append(row)
                     active[strobe] = row

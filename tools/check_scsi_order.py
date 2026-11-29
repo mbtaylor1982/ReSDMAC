@@ -26,11 +26,11 @@ def analyze(directory, profile, assertion_reserve=0, release_reserve=0):
             if not match:
                 raise ValueError(f"Missing arrival time: {path}")
             if pin in ("IOR", "IOW"):
-                expected = ("RE" if pin == "IOR" else "WE") + ("_pin" if profile == "staged" else "_o")
+                expected = ("RE" if pin == "IOR" else "WE") + ("_pin" if profile in ("staged", "select-setup") else "_o")
             elif pin == "DACK":
-                expected = "DACK_hold" if profile == "staged" and edge == "rise" else "DACK_o"
+                expected = "DACK_hold" if profile in ("staged", "select-setup") and edge == "rise" else "DACK_o"
             else:
-                expected = "SCSI_CS_hold" if profile == "staged" and edge == "rise" else "SCSI_CS_o"
+                expected = "SCSI_CS_hold" if profile in ("staged", "select-setup") and edge == "rise" else "SCSI_CS_o"
             source = re.search(r"^; From Node\s*;\s*([^;]+)", text, re.M)
             if not source or not source[1].strip().endswith("|" + expected):
                 raise ValueError(f"Source does not match {profile} profile: {path}")
@@ -38,10 +38,10 @@ def analyze(directory, profile, assertion_reserve=0, release_reserve=0):
 
         for select in ("DACK", "CSS"):
             for strobe in ("IOR", "IOW"):
-                setup = 10 if profile == "staged" else 0
+                setup = {"simultaneous": 0, "staged": 10, "select-setup": 50}[profile]
                 # Register-write CS already lasts one extra CLK90 period.
                 hold = (40 if select == "CSS" and strobe == "IOW" else 0)
-                if profile == "staged":
+                if profile in ("staged", "select-setup"):
                     hold += 30
                 setup += arrival(strobe, "fall", "hold") - arrival(select, "fall", "setup")
                 hold += arrival(select, "rise", "hold") - arrival(strobe, "rise", "setup")
@@ -55,7 +55,7 @@ def analyze(directory, profile, assertion_reserve=0, release_reserve=0):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    parser.add_argument("--profile", required=True, choices=["simultaneous", "staged"])
+    parser.add_argument("--profile", required=True, choices=["simultaneous", "staged", "select-setup"])
     parser.add_argument("--assertion-reserve", type=float, default=0)
     parser.add_argument("--release-reserve", type=float, default=0)
     args = parser.parse_args()

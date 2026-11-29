@@ -12,7 +12,7 @@ from pathlib import Path
 from check_scsi_order import analyze
 
 
-def evaluate(directory, assumptions, scenario="base"):
+def evaluate(directory, assumptions, scenario="base", event_profile="staged"):
     raw = assumptions.read_bytes()
     profile = json.loads(raw)
     if profile["schema_version"] != 1:
@@ -43,7 +43,7 @@ def evaluate(directory, assumptions, scenario="base"):
     margin = bounds("remaining_margin")[1]
     setup_required = minimum("wd_select_setup") + mismatch + uncertainty + margin
     hold_required = minimum("wd_select_hold") + mismatch + uncertainty + margin
-    rows = analyze(directory, "staged", setup_required, hold_required)
+    rows = analyze(directory, event_profile, setup_required, hold_required)
     expected_corners = {"Slow_1200mV_85C_Model", "Slow_1200mV_0C_Model", "Fast_1200mV_0C_Model"}
     if {row["corner"] for row in rows} != expected_corners or len(rows) != 12:
         raise ValueError("Expected all three characterized corners and twelve ordering comparisons")
@@ -65,6 +65,7 @@ def evaluate(directory, assumptions, scenario="base"):
         "profile_sha256": hashlib.sha256(raw).hexdigest(),
         "reports_sha256": digest.hexdigest(),
         "scenario": scenario,
+        "event_profile": event_profile,
         "scope": "select_strobe_ordering_only_with_existing_fitted_electrical_model",
         "hardware_validated": False,
         "external_delay_mismatch_ns": mismatch,
@@ -82,10 +83,12 @@ def main():
     parser.add_argument("directory", type=Path)
     parser.add_argument("--assumptions", type=Path, required=True)
     parser.add_argument("--scenario", choices=("base", "stress"), default="base")
+    parser.add_argument("--event-profile", required=True, choices=("staged", "select-setup"),
+                        help="Select the event separation used by the fitted RTL")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     try:
-        result = evaluate(args.directory, args.assumptions, args.scenario)
+        result = evaluate(args.directory, args.assumptions, args.scenario, args.event_profile)
         output = json.dumps(result, indent=2) + "\n"
         if args.output:
             args.output.write_text(output, encoding="utf-8")
