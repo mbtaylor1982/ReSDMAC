@@ -323,6 +323,7 @@ datapath u_datapath(
     .S2F       (S2F         ),
     .F2S       (F2S         ),
     .CPU2S     (CPU2S       ),
+    .SCSI_WE   (WE          ),
     .BO0       (BO0         ),
     .BO1       (BO1         ),
     .A3        (A3          ),

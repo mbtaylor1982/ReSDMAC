@@ -1,7 +1,8 @@
 # Timing closure progress — 29 November 2026
 
-Latest follow-up: [register-write hold audit](WRITE_HOLD_AUDIT.md) distinguishes
-the documented 68030 completion contract from faster unqualified masters.
+Latest follow-up: [retained-write fix](WRITE_HOLD_FIX_RESULTS.md) passes the
+current conditional SCSI screen with the conservative master contract. The
+[earlier audit](WRITE_HOLD_AUDIT.md) records why the change was needed.
 
 Work resumed from committed checkpoint `eca5672`. These results cover the local
 RTL changes described below; they do not establish complete timing closure.

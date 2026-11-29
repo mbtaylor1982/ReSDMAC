@@ -57,6 +57,12 @@ jobs:
           python3 ../tools/check_scsi_order.py scsi_pin_reports --profile select-setup --assertion-reserve 25 --release-reserve 20 > "output_files_$DEVICE/scsi_order.json"
           cp -r scsi_pin_reports "output_files_$DEVICE/"
 
+      - name: Check SCSI transmit hold enable timing
+        working-directory: Quartus
+        run: |
+          quartus_sta -t ../tools/report_scsi_tx_enable.tcl
+          cp -r scsi_tx_enable_reports "output_files_$DEVICE/"
+
       - name: calcualte file checksums
         run: |
           sha256sum "Quartus/output_files_$DEVICE/RESDMAC.pof" > "Quartus/output_files_$DEVICE/RESDMAC_pof_sha256.txt"

@@ -37,6 +37,7 @@ module datapath (
 
     input F2S,
     input CPU2S,
+    input SCSI_WE,
 
     input BO0,
     input BO1,
@@ -99,6 +100,7 @@ datapath_scsi u_datapath_scsi(
     .FIFO_OD        (FIFO_OD   ),
     .CPU_OD         (CPU_OD    ),
     .CPU2S          (CPU2S     ),
+    .SCSI_WE        (SCSI_WE   ),
     .S2CPU          (S2CPU     ),
     .S2F            (S2F       ),
     .F2S            (F2S       ),

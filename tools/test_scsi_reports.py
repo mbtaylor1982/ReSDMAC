@@ -18,8 +18,10 @@ class TimingReportContracts(unittest.TestCase):
         self.assertEqual(register_tx_change("mc68030-25mhz"), 225)
         self.assertGreater(register_tx_change("mc68030-25mhz"), earliest_data_change)
         self.assertEqual(register_tx_change("unqualified"), 185)
+        for contract in ("unqualified", "mc68030-25mhz"):
+            self.assertEqual(register_tx_change(contract, retain_register_write=True), 225)
         with self.assertRaises(KeyError):
-            register_tx_change("any-accelerator")
+            register_tx_change("any-accelerator", retain_register_write=True)
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

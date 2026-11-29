@@ -4,8 +4,9 @@
 
 Target hardware is A3000/A3000T, including accelerator families also used in
 A4000 systems. The motherboard SCSI path of the A4000 is outside scope.
-Checkpoint `eca5672` was committed and pushed at the user's request. The changes
-made during the resumed work remain local and are not timing-qualified.
+Checkpoint `eca5672` was committed and pushed at the user's request. The resumed
+timing fixes and audit were committed as `a32bf9f`. The retained-write follow-up
+is local and uncommitted; the design is not timing-qualified.
 
 See [TIMING_RESUME_RESULTS.md](TIMING_RESUME_RESULTS.md) for reproduction,
 measurements and regression results, and
@@ -33,18 +34,22 @@ measurements and regression results, and
 
 ### Resume here
 
-The bounded [write-hold audit](WRITE_HOLD_AUDIT.md) is complete: 12 cocotb cases
-show 30 ns hold for documented 68030 completion and 15 ns for the unqualified
-fast-master sensitivity. Ten focused pytest tests passed. No RTL was changed
-in this audit. The default unqualified screen still fails; the explicit aligned
-68030 contract passes the current SCSI rows conditionally, not sign-off.
+The [write-hold audit](WRITE_HOLD_AUDIT.md) led to the
+[retained-write fix](WRITE_HOLD_FIX_RESULTS.md). Internal WE now controls TX
+capture during CPU register writes; LS2CPU was rejected because early AS release
+clears it. Fast masters now retain 30 ns nominal hold without another wait state.
+All three fitted devices pass the current loaded SCSI screen using the default
+unqualified CPU contract, and all new enable paths pass setup/hold checks.
+The build workflow checks and archives those paths. Detailed regression results
+and evidence locations are in the fix report.
+All 47 unique pytest tests passed across disjoint runs, with zero failures or
+skips. The final stronger write-hold/turnaround test also passed its rerun.
 
-1. Review the proposed transmit-latch freeze in the audit; read gating, output
-   enables and turnaround remain open.
-2. Add tests for the remaining write-hold/gating cases, implement the smallest
-   justified fix, then rerun regression and loaded fits.
-3. Add reviewed CPU interface constraints and reset/asynchronous path checks.
-4. Validate on stock A3000/T and accelerator systems using the compatibility plan.
+1. Audit read gating and physical output-enable/turnaround paths, including
+   reset interactions. The new interleaved tests cover ordinary read/write
+   transitions, not complete electrical turnaround qualification.
+2. Add reviewed CPU interface constraints and reset/asynchronous path checks.
+3. Validate on stock A3000/T and accelerator systems using the compatibility plan.
 
 There are still 66 unconstrained inputs and 62 outputs. Positive internal timing
 is not closure. The 100 MHz redesign remains deferred. Generated evidence under

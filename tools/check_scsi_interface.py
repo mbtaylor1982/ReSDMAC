@@ -14,7 +14,7 @@ from summarize_scsi_data import properties
 from scsi_uncertainty import uncertainty
 
 
-def register_tx_change(cpu_write_contract):
+def register_tx_change(cpu_write_contract, retain_register_write=False):
     """Earliest changed TX latch, relative to internal register WE assertion.
 
     DSACK asserts at +160. An aligned 25 MHz 68030 recognizes it at +170,
@@ -22,16 +22,18 @@ def register_tx_change(cpu_write_contract):
     latch thereafter is +225. +185 remains the unqualified-master bound.
     This does not establish the CPU clock/board contract on real hardware.
     """
-    return {"unqualified": 185, "mc68030-25mhz": 225}[cpu_write_contract]
+    change = {"unqualified": 185, "mc68030-25mhz": 225}[cpu_write_contract]
+    # Retained TX cannot change until the first latch edge after CPU2S ends.
+    return 225 if retain_register_write else change
 
 
 def analyze(loads, profile_path, scenario, event_model="checkpoint",
             cpu_write_contract="unqualified"):
-    register_tx = register_tx_change(cpu_write_contract)
+    register_tx = register_tx_change(cpu_write_contract, event_model == "retained-register-write")
     # Event separations must match the fitted RTL, not merely its clock phase.
     register_capture = {"checkpoint": 200, "extended-register-read": 240,
-                        "select-setup-dma-read": 240}[event_model]
-    extended_select = event_model == "select-setup-dma-read"
+                        "select-setup-dma-read": 240, "retained-register-write": 240}[event_model]
+    extended_select = event_model in ("select-setup-dma-read", "retained-register-write")
     select_setup = 50 if extended_select else 10
     dma_capture = 150 if extended_select else 110
     profile = json.loads(profile_path.read_text())
@@ -148,7 +150,8 @@ if __name__ == "__main__":
     parser.add_argument("--scenario", choices=("base", "stress"), default="base")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--event-model", required=True,
-                        choices=("checkpoint", "extended-register-read", "select-setup-dma-read"),
+                        choices=("checkpoint", "extended-register-read", "select-setup-dma-read",
+                                 "retained-register-write"),
                         help="Must match the RTL used to produce the fitted reports")
     parser.add_argument("--cpu-write-contract", default="unqualified",
                         choices=("unqualified", "mc68030-25mhz"),

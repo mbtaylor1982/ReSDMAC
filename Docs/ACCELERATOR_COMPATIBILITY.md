@@ -62,7 +62,10 @@ The coordinated select/strobe and DMA capture change now passes the provisional
 loaded screen on all three FPGA sizes; see the latest step in
 [TIMING_RESUME_RESULTS.md](TIMING_RESUME_RESULTS.md). This is not hardware qualification.
 
-1. Audit and resolve write hold, output enables, read gating and bus turnaround.
+The [retained-write fix](WRITE_HOLD_FIX_RESULTS.md) also passes the current
+write-hold screen without assuming stock-68030 completion timing.
+
+1. Audit output enables, read gating and bus turnaround, including reset interactions.
 2. Apply reviewable CPU-side min/max I/O constraints using provisional bounds,
    then sweep those bounds. Audit reset and asynchronous handshakes separately.
 3. Measure signals at the socket on stock and accelerator systems to replace

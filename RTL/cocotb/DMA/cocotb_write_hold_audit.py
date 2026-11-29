@@ -13,7 +13,7 @@ from cocotb.regression import TestFactory
 from cocotb.triggers import FallingEdge, RisingEdge, Timer
 from cocotb.utils import get_sim_time
 
-from board import Board, value
+from board import Board, value, wait_for
 import scsi_order
 
 
@@ -22,7 +22,7 @@ def now():
 
 
 async def write_hold(dut, completion, offset, phase):
-    board = Board(dut, "sterm")
+    board = Board(dut, "sterm", cpu_launch_phase_ns=phase)
     rows = []
     try:
         await board.start()
@@ -36,22 +36,25 @@ async def write_hold(dut, completion, offset, phase):
                 while value(dut.iow_n):
                     assert now() < deadline, "Missing WD write strobe"
                     await Timer(100, units="ps")
+                stable_since = now()
+                last = None
                 while not value(dut.iow_n):
                     assert now() < deadline, "Stuck WD write strobe"
+                    current = value(dut.peripheral_bus) & 255
+                    if current != last:
+                        last, stable_since = current, now()
                     await Timer(100, units="ps")
                 row["we_release_ns"] = now()
+                row["write_setup_ns"] = round(now() - stable_since, 3)
+                assert row["write_setup_ns"] >= 69.9, row
                 assert value(dut.peripheral_bus) & 255 == byte, "Incorrect WD write byte"
                 while value(dut.peripheral_bus) & 255 == byte:
                     assert now() < deadline, "WD bus never released/changed"
                     await Timer(100, units="ps")
                 row["write_hold_ns"] = round(now() - row["we_release_ns"], 3)
                 row["nominal_25ns_reserve_met"] = row["write_hold_ns"] >= 24.9
-                if completion == "mc68030":
-                    assert row["nominal_25ns_reserve_met"], row
-                else:
-                    # Record sensitivity without certifying this master or
-                    # requiring future RTL to retain today's short hold.
-                    assert row["write_hold_ns"] >= 0, row
+                # Both completion models must retain the engineering reserve.
+                assert row["nominal_25ns_reserve_met"], row
 
             task = cocotb.start_soon(observe())
             board.tasks.append(task)
@@ -61,10 +64,13 @@ async def write_hold(dut, completion, offset, phase):
             dut.cpu_address.value = 0xDD0000 + offset
             dut.cpu_rw.value = 0
             dut.cpu_data_enable.value = 1
-            dut.cpu_data.value = byte * 0x01010101
+            dut.cpu_data.value = (byte ^ 255) * 0x01010101
             await Timer(20, units="ns")
             dut.cpu_as_n.value = 0
-            await Timer(40, units="ns")
+            # Latest data allowed by the 25 MHz CPU's 7 ns data-to-DS setup.
+            await Timer(33, units="ns")
+            dut.cpu_data.value = byte * 0x01010101
+            await Timer(7, units="ns")
             dut.cpu_ds_n.value = 0
             deadline = now() + 3000
             while value(dut.dsack_n) == 3:
@@ -90,6 +96,8 @@ async def write_hold(dut, completion, offset, phase):
             row["cpu_data_change_ns"] = now()
             # Actively poison data rather than relying on floating pull-ups.
             dut.cpu_data.value = (byte ^ 255) * 0x01010101
+            # Also change the register lane once the bus cycle has ended.
+            dut.cpu_address.value = 0xDD0000 + (offset ^ 8)
             await task
             await Timer(40, units="ns")
             dut.cpu_data_enable.value = 0
@@ -97,7 +105,28 @@ async def write_hold(dut, completion, offset, phase):
             dut.cpu_address.value = 0
             await Timer(80, units="ns")
             rows.append(row)
-        scsi_order.complete(board, 3)
+
+            # Alternate direction and byte value to expose stale transmit
+            # latches and failure to release the bus before WD read drive.
+            read_byte = byte ^ 0x5A
+
+            async def read_response():
+                await wait_for(lambda: not value(dut.ior_n), "WD read after write", 3000)
+                await Timer(20 if byte == 0x35 else 215, units="ns")
+                dut.peripheral_data.value = read_byte
+                dut.peripheral_enable.value = 1
+                await Timer(1, units="ns")
+                assert value(dut.peripheral_bus) & 255 == read_byte, "WD read bus contention"
+                await wait_for(lambda: value(dut.ior_n), "WD read releases", 3000)
+                await Timer(10, units="ns")
+                dut.peripheral_enable.value = 0
+
+            read_task = cocotb.start_soon(read_response())
+            board.tasks.append(read_task)
+            result = await board.cpu_cycle(offset)
+            await read_task
+            assert result & 0x00FF00FF == read_byte * 0x00010001, "Stale data after write/read turnaround"
+        scsi_order.complete(board, 6)
     finally:
         Path(f"write_hold_events_{completion}_{offset}_{phase}.json").write_text(json.dumps(rows, indent=2))
         board.close(f"write_hold_{completion}_{offset}_{phase}")

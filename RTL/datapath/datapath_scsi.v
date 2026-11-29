@@ -13,6 +13,7 @@ module datapath_scsi (
     input [31:0] FIFO_OD,
     input [31:0] CPU_OD,
     input CPU2S,
+    input SCSI_WE,
     input S2CPU,
     input S2F,
     input F2S,
@@ -86,7 +87,12 @@ always @(negedge CLK, negedge S2CPU) begin
 end
 
 always @(negedge CLK135) begin
-    SCSI_DATA__TX_LATCHED <= SCSI_DATA_TX;
+    // Internal WE ends with register acknowledgement, before socket WE rises.
+    // Retain the last byte until CPU2S releases the output gate. LS2CPU cannot
+    // provide this enable: a fast master's AS release clears it asynchronously.
+    // FIFO-to-SCSI writes continue sampling normally.
+    if (~CPU2S || SCSI_WE)
+        SCSI_DATA__TX_LATCHED <= SCSI_DATA_TX;
 end
 
 assign MOD_SCSI = {8'h00 , SCSI_DATA__RX_LATCHED, 8'h00, SCSI_DATA__RX_LATCHED};

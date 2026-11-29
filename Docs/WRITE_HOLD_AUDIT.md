@@ -1,5 +1,8 @@
 # Register-write hold audit — 29 November 2026
 
+Follow-up: [retained-write implementation and results](WRITE_HOLD_FIX_RESULTS.md).
+The audit below records the behavior before that fix.
+
 ## Outcome
 
 The negative register-write hold row is conservative for an aligned 25 MHz
